@@ -35,6 +35,9 @@ button 180, 200 to 300, 230, "rk_clear_done", "Done", "rk_clear_win"
 
 print "press Clear the view, then Done"
 
+// Clearing a view that is already gone is an error in yab, so the button is
+// only obeyed once; a second press says so instead of stopping the program.
+cleared = false
 running = true
 while running
   msg$ = message$
@@ -42,8 +45,13 @@ while running
     print "message: [" + msg$ + "]"
   endif
   if msg$ = "rk_clear_one|" then
-    window clear "rk_clear_a"
-    print "view cleared"
+    if cleared then
+      print "the view was already cleared"
+    else
+      window clear "rk_clear_a"
+      cleared = true
+      print "view cleared"
+    endif
   endif
   if msg$ = "rk_clear_done|" or msg$ = "rk_clear_win:_QuitRequested|" then
     running = false

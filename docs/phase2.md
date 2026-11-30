@@ -1429,3 +1429,28 @@ empty but working window, and that `m0106` finishes with Done.
 
 Next slice: `view scale`, and the remaining `window` statements yab has and this
 port does not (`window set` properties beyond title and flags).
+
+The Haiku run of that commit built cleanly and passed everything except the new
+manual test: CLI 40 passed, 0 failed, 2 skipped; GUI 20 passed, 0 failed; and
+`m0100` through `m0105` all passed, including the drop that `m0105` had been
+waiting for (`message: [rk_drop_view:_Dropped:/boot/home/Desktop/keys.bas|]`) --
+the `ConvertFromScreen()` fix is confirmed on a real app_server.
+
+`m0106` stopped with
+
+```
+message: [rk_clear_one|]
+view cleared
+message: [rk_clear_one|]
+Error: window clear: 'rk_clear_a' is not a view or an open window
+```
+
+That is the test's own shape, not the command. The button sits outside the view
+it clears, so it survives, and the run shows it was pressed twice: the second
+press asked for a view that the first one had already deleted. yab behaves the
+same way there -- `YabInterface::WindowClear()` calls `Error(window, "VIEW")`
+when the view list has no such name -- so the error is correct and the script
+now guards it: `cleared` makes the button act once and a second press prints
+"the view was already cleared". The message queue itself is fine; `rk_yab_message()`
+appends a window's queue and clears it under the window lock, so one event
+cannot be read twice.
