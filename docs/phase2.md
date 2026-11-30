@@ -1346,3 +1346,42 @@ next touched.
 This is the second thing the screenshot settled: the view really is composited
 at its rectangle, which was the part of `view remove` that the remove-then-white
 behaviour could not distinguish from "the view was never drawn".
+
+The re-run of the `Sync()` commit built cleanly and passed the same tests: CLI
+40 passed, 0 failed, 2 skipped, GUI 20 passed, 0 failed, and `m0100` through
+`m0105` passed in the manual suite. `m0105` still printed no `_Dropped` line:
+
+```
+message: [rk_drop_win:_Activated|]
+message: [rk_drop_remove|]
+view removed
+message: [rk_drop_done|]
+m0105 done
+```
+
+The cause was in the drop handler itself, not in the delivery. yab's
+`YabView::MessageReceived` compares the drop point against its own frame, and
+this port copied that shape, but `BMessage::DropPoint()` does not return a point
+in the receiving view's coordinates: it returns the `_drop_point_` field as the
+server wrote it, and the BeBook and the Haiku drag-and-drop overview both say
+that field is a *screen* coordinate (their own example calls
+`ConvertFromScreen()` before using it). The views here are placed in the
+window's coordinates, so `view_at()` was handed a screen point -- the window in
+`m0105` opens at 150,150, so the point was always at least 150 pixels below and
+to the right of the rectangle it should have hit -- and found nothing. The drop
+arrived at the display view and was then quietly discarded.
+
+`record_drop()` now converts the drop point with `ConvertFromScreen()` before
+resolving the view, and ignores the message unless `WasDropped()` is set, so a
+`B_SIMPLE_DATA` that was posted rather than dragged cannot pick a view by its
+zero point. No grammar change: still 6 shift/reduce conflicts, `%expect 6`.
+
+The two screenshots that came with this run are of `m0102` and `m0104`. The
+overlapping text at the top of `m0102`'s view is the test's own doing: it draws
+every message at the same `draw text 10, 40` position with no background fill,
+exactly as the original message-loop examples do, so each message overprints
+the last. Nothing in the widget or canvas path is wrong there.
+
+The drop still has to be seen on a real app_server: drag a file from Tracker
+onto the yellow area of `m0105` before pressing Remove view, and expect
+`message: [rk_drop_view:_Dropped:/boot/...]`.

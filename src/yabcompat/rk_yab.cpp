@@ -1066,11 +1066,13 @@ private:
     int32 index = 0;
     std::string text;
 
-    if (!fOwner) {
+    if (!fOwner || !message->WasDropped()) {
       return;
     }
-    /* The drop point is in this view's coordinates, which are the window's. */
-    point = message->DropPoint();
+    /* `DropPoint()` returns the raw `_drop_point_` field, which the server
+       fills in screen coordinates (the BeBook says so); the views are placed
+       in the window's coordinates, which are this view's. */
+    point = ConvertFromScreen(message->DropPoint());
     std::lock_guard<std::mutex> guard(g_window_mutex);
     YabView *view = view_at(fOwner, point);
     if (!view || !view->dropzone || !view->name) {
