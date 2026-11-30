@@ -10,11 +10,18 @@
 // A human must confirm:
 //   * "No border" removes the title tab and the window frame; "Titled" brings
 //     the tab back with the window's title on it
-//   * "Floating" keeps this window above the other one when they overlap;
-//     "Normal" lets it go behind again
+//   * "Floating" keeps this window above the other one: the two windows
+//     overlap, so click the other window's tab -- it must stay behind this
+//     one. "Normal" lets it go behind again: click the other window's tab and
+//     it now covers this one
 //   * "All spaces" keeps the window visible after switching workspaces
 //     (Ctrl+Alt+Left/Right or the Deskbar); "Space 1" makes it belong to the
-//     first workspace only, so it disappears on the second
+//     first workspace only, so it disappears on the second. This needs more
+//     than one workspace (Workspaces preferences); with a single workspace
+//     neither can be seen
+//   * A window that is left with a floating or modal feel cannot be put on
+//     workspaces at all: Haiku's SetWorkspaces() ignores it, so the program
+//     prints the error instead
 //   * "Title" changes the tab text to "window set works"
 //   * "Fixed vert" stops the window from being resized vertically
 //   * "Done" closes the window and the program prints "m0108 done", exit 0
@@ -63,19 +70,19 @@ while running
   endif
   if msg$ = "rk_set_float|" then
     window set "rk_set_win", "feel", "floating-app"
-    print "feel: floating-app"
+    print "feel: floating-app (click the other window's tab: this one stays on top)"
   endif
   if msg$ = "rk_set_normal|" then
     window set "rk_set_win", "feel", "normal"
-    print "feel: normal"
+    print "feel: normal (click the other window's tab: it now covers this one)"
   endif
   if msg$ = "rk_set_all|" then
     window set "rk_set_win", "workspace", "all"
-    print "workspace: all"
+    print "workspace: all (switch workspaces: the window stays)"
   endif
   if msg$ = "rk_set_one|" then
     window set "rk_set_win", "workspace", "1"
-    print "workspace: 1"
+    print "workspace: 1 (switch to workspace 2: the window is gone)"
   endif
   if msg$ = "rk_set_title|" then
     window set "rk_set_win", "title", "window set works"

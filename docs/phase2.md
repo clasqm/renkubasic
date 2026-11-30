@@ -1650,3 +1650,54 @@ updates are off, the dimmed frame for a second, the background and text
 colours, and the bitmap accepting a colour.
 
 Next slice: `view`'s `count`/`get` family where yab has one.
+
+## Round 21: what the first Haiku run of `window set` showed
+
+The maintainer ran `m0108` and `m0109` on Haiku. In `m0109` the four size and
+position buttons worked (`maximize`, `resize`, `move`, `minimize`), as did
+`freeze`, `dim`, `BG sky`, `BG white` and `Text red`. `Limits` and `Bitmap red`
+changed nothing on screen. In `m0108` `No border` removed the frame and the
+other buttons left the window looking normal, and `All spaces` did nothing.
+
+Reading Haiku's own code explains the two silent cases. `BWindow::SetWorkspaces()`
+(`src/kits/interface/Window.cpp`) returns `void` and begins with
+
+	if (fFeel != B_NORMAL_WINDOW_FEEL)
+		return;
+
+so a window that was left with a floating or modal feel is never put on
+workspaces, and nothing says so. That is a yab trap too, but here the command
+now reports it: `window set "id", "workspace", ...` refuses a window whose feel
+is not normal and says why, so a program that sets a feel and then a workspace
+sees the reason rather than a window that quietly stays where it was. The
+manual test now also prints what to do to see each of the feel and workspace
+properties, and says that the workspace check needs more than one workspace.
+
+`Limits` was correct and invisible. `Window::SetSizeLimits()` ends with
+`_ObeySizeLimits()`, which only resizes the window when it is already outside
+the new limits; otherwise the limits show up only while the edges are dragged.
+`ResizeTo()` is held to them (`Window::ResizeBy()` clamps against every window
+in the stack), so `m0109` now reads the limits back and then resizes past both
+of them: 900 by 900 stops at 700 by 450 and 400 by 300 stops at 500 by 350,
+with the printed sizes matching.
+
+`Bitmap red` cannot be visible: a bitmap takes `highcolor` on its child view,
+and yab has no command that draws into a bitmap, so the only thing to check is
+that the colour is accepted instead of failing on the bitmap name. The test's
+comment and printed line now say that.
+
+To read the limits back, `window get` gained yab's four size-limit options:
+`minimum-width`, `minimum-height`, `maximum-width` and `maximum-height`, in the
+same frame pixels `minimumto` and `maximumto` take. yab reads them with
+`GetSizeLimits()` exactly as this does; the rest of yab's `window get` options
+(`exists`, `minimized-to-deskbar`, `workspace`) are still to come, with the
+`view` `count`/`get` family.
+
+Checked here (Linux, no app_server): bison exits 0 under `%expect 6` (the
+grammar did not change); `rk_yab.cpp` compiles against the Haiku headers,
+`BWindow::Feel()`, `GetSizeLimits()` included; the C sources and the stub
+bridges build and link; `--check` accepts `m0108` and `m0109` with no
+compatibility problems; the CLI suite is unchanged.
+
+Next slice: `view`'s `count`/`get` family where yab has one, and the rest of
+`window get`.

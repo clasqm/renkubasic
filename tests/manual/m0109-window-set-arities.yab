@@ -16,16 +16,20 @@
 //   * "Maximize" fills the screen with the window, as the zoom box does
 //   * "Resize" makes the window 610 by 400 pixels; "Move" puts its top-left
 //     corner at 300,300
-//   * After "Limits", the window cannot be dragged narrower than 500, shorter
-//     than 350, wider than 700 or taller than 450
+//   * After "Limits", the program prints the limits it read back and then
+//     resizes the window to 900 by 900 and to 400 by 300: the window stops at
+//     700 by 450 and at 500 by 350, and the printed widths and heights are the
+//     same numbers
 //   * "Minimize" sends the window to the Deskbar; clicking its Deskbar entry
 //     brings it back
 //   * "Freeze 2s" draws a line of text that only appears after two seconds,
 //     when updates are enabled again
 //   * "Dim 1s" dims the window's frame for a second, then it lights up again
-//   * "BG sky" turns the view light blue ("BG white" restores it), "Text red"
-//     turns the text in the view red, and "Bitmap red" prints "bitmap ok"
-//     instead of failing on the bitmap name
+//   * "BG sky" turns the view light blue ("BG white" restores it) and "Text
+//     red" turns the text in the view red
+//   * "Bitmap red" only shows that the bitmap accepts the colour: yab has no
+//     command that draws into a bitmap, so nothing on screen changes and the
+//     program prints "colour: bitmap highcolor ok"
 //   * "Done" closes the window and the program prints "m0109 done", exit 0
 
 // @requires: gui
@@ -84,7 +88,24 @@ while running
   if msg$ = "rk_act_limits|" then
     window set "rk_arity_win", "minimumto", 500, 350
     window set "rk_arity_win", "maximumto", 700, 450
-    print "limits: 500x350 to 700x450"
+    min_w = window get "rk_arity_win", "minimum-width"
+    min_h = window get "rk_arity_win", "minimum-height"
+    max_w = window get "rk_arity_win", "maximum-width"
+    max_h = window get "rk_arity_win", "maximum-height"
+    print "limits: ", min_w, "x", min_h, " to ", max_w, "x", max_h
+    // ResizeTo() is held to the size limits, so the limits can be seen without
+    // dragging the window's edges.
+    window set "rk_arity_win", "resizeto", 900, 900
+    sleep 0.2
+    w = window get "rk_arity_win", "width"
+    h = window get "rk_arity_win", "height"
+    print "limits: resizeto 900,900 stopped at ", w, "x", h
+    sleep 1
+    window set "rk_arity_win", "resizeto", 400, 300
+    sleep 0.2
+    w = window get "rk_arity_win", "width"
+    h = window get "rk_arity_win", "height"
+    print "limits: resizeto 400,300 stopped at ", w, "x", h
   endif
   if msg$ = "rk_act_freeze|" then
     window set "rk_arity_win", "disable-updates"
@@ -123,7 +144,7 @@ while running
   endif
   if msg$ = "rk_col_bitmap|" then
     draw set "highcolor", 255, 0, 0, "rk_arity_bitmap"
-    print "colour: bitmap highcolor ok"
+    print "colour: bitmap highcolor ok (nothing draws into a bitmap)"
   endif
   if msg$ = "rk_act_done|" or msg$ = "rk_arity_win:_QuitRequested|" then
     running = false

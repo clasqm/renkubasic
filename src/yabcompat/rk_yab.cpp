@@ -2216,6 +2216,36 @@ double rk_yab_window_get(const char *id, const char *property) {
     }
     return result;
   }
+  /* yab reads the size limits back through `window get` too; they are in the
+     same frame pixels `minimumto` and `maximumto` take. */
+  if (strcmp(property, "minimum-width") == 0 ||
+      strcmp(property, "minimum-height") == 0 ||
+      strcmp(property, "maximum-width") == 0 ||
+      strcmp(property, "maximum-height") == 0) {
+    double result = 0.0;
+    if (window->window->LockWithTimeout(100000) == B_OK) {
+      float min_width = 0.0f;
+      float max_width = 0.0f;
+      float min_height = 0.0f;
+      float max_height = 0.0f;
+      window->window->GetSizeLimits(&min_width, &max_width, &min_height,
+                                    &max_height);
+      if (strcmp(property, "minimum-width") == 0) {
+        result = (double)min_width;
+      } else if (strcmp(property, "minimum-height") == 0) {
+        result = (double)min_height;
+      } else if (strcmp(property, "maximum-width") == 0) {
+        result = (double)max_width;
+      } else {
+        result = (double)max_height;
+      }
+      window->window->Unlock();
+    } else {
+      set_error("window get: the window did not respond");
+      return 0.0;
+    }
+    return result;
+  }
   snprintf(g_error, sizeof(g_error),
            "window get: '%s' is not a numeric window property", property);
   return 0.0;
@@ -2375,6 +2405,15 @@ int rk_yab_window_set(const char *id, const char *property, const char *value) {
     return 1;
   }
   if (strcasecmp(property, "workspace") == 0) {
+    /* BWindow::SetWorkspaces() returns void and quietly does nothing unless
+       the window's feel is normal -- Haiku checks fFeel and gives up. A
+       window that was given a floating or modal feel would otherwise be left
+       where it was with no sign that the command did not take. */
+    if (window->window->Feel() != B_NORMAL_WINDOW_FEEL) {
+      set_error("window set: a window with a floating or modal feel cannot be "
+                "put on workspaces");
+      return 0;
+    }
     char problem[256] = "";
     uint32 workspaces = B_CURRENT_WORKSPACE;
     if (!window_workspaces_from_text(window->window, value ? value : "",
