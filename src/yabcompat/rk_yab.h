@@ -377,6 +377,13 @@ const char *rk_yab_keyboard_message(const char *view);
    reason in rk_yab_last_error(). */
 int rk_yab_view_remove(const char *id);
 
+/* `window clear "id"`: yab's other spelling of the same command, which deletes
+   a whole view tree. A view name behaves exactly like `view remove`; the
+   window's own name empties the window of every view and widget and leaves the
+   window open. Returns 1 on success, 0 with the reason in
+   rk_yab_last_error(). */
+int rk_yab_window_clear(const char *id);
+
 /* `view dropzone "id"`: the view accepts files dragged onto it, which arrive
    in `message$` as "id:_Dropped:path|", one per file, as in yab. */
 int rk_yab_view_dropzone(const char *id);

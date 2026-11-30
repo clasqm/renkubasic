@@ -2282,31 +2282,16 @@ int rk_yab_view_open(double x1, double y1, double x2, double y2,
 
 /* yab's widgets are children of their view, so removing the view removes
    them; here they are children of the window's display view, placed inside the
-   view's rectangle, so that rectangle decides which ones go. */
-int rk_yab_view_remove(const char *view_name) {
-  clear_error();
-  YabView *view = find_view(view_name);
-  if (!view) {
-    snprintf(g_error, sizeof(g_error), "view remove: '%s' is not a view",
-             view_name ? view_name : "");
-    return 0;
-  }
-  YabWindow *window = view->window;
-  if (!window || !window->window) {
-    set_error("view remove: the window is not open");
-    return 0;
-  }
-  if (window->window->LockWithTimeout(100000) != B_OK) {
-    set_error("view remove: the window did not respond");
-    return 0;
-  }
+   view's rectangle, so that rectangle decides which ones go. The caller holds
+   the window lock. */
+void remove_widgets_in(YabWindow *window, BRect area) {
   YabWidget *widget = g_widgets;
   YabWidget *previous_widget = NULL;
   while (widget) {
     YabWidget *next = widget->next;
     BView *attached = widget->outer ? widget->outer : widget->view;
     if (widget->window == window && attached &&
-        view->rect.Contains(attached->Frame().LeftTop())) {
+        area.Contains(attached->Frame().LeftTop())) {
       attached->RemoveSelf();
       delete attached;
       if (previous_widget) {
@@ -2321,28 +2306,96 @@ int rk_yab_view_remove(const char *view_name) {
     }
     widget = next;
   }
+}
+
+/* The window thread walks the registry on every pointer move, so an entry
+   leaves it under the same lock. */
+void unlink_view(YabView *view) {
+  std::lock_guard<std::mutex> guard(g_window_mutex);
+  YabView *previous = NULL;
+  YabView *entry = g_views;
+  while (entry) {
+    if (entry == view) {
+      if (previous) {
+        previous->next = entry->next;
+      } else {
+        g_views = entry->next;
+      }
+      break;
+    }
+    previous = entry;
+    entry = entry->next;
+  }
+}
+
+/* Deletes a view together with what it holds, then composites the window
+   without it. yab spells this once: `view remove` and `window clear` are the
+   same command (cWINCLEAR), and both delete the named view and its contents. */
+int remove_view_tree(YabView *view) {
+  YabWindow *window = view->window;
+  if (!window || !window->window) {
+    set_error("the view's window is not open");
+    return 0;
+  }
+  if (window->window->LockWithTimeout(100000) != B_OK) {
+    set_error("the window did not respond");
+    return 0;
+  }
+  remove_widgets_in(window, view->rect);
+  window->window->Unlock();
+  unlink_view(view);
+  destroy_view(view);
+  return refresh_window(window) ? 1 : 0;
+}
+
+/* `view remove "id"`. */
+int rk_yab_view_remove(const char *view_name) {
+  clear_error();
+  YabView *view = find_view(view_name);
+  if (!view) {
+    snprintf(g_error, sizeof(g_error), "view remove: '%s' is not a view",
+             view_name ? view_name : "");
+    return 0;
+  }
+  return remove_view_tree(view);
+}
+
+/* `window clear "id"` deletes a whole view tree. yab looks the name up in its
+   view list, where a window's root view is registered under the window's name
+   as well; views here are flat, so a view name goes exactly the way `view
+   remove` does, and the window's own name empties the window: every view and
+   widget it holds goes and the window itself stays open. yab's menu bar is a
+   separate structure here and stays. */
+int rk_yab_window_clear(const char *name) {
+  clear_error();
+  YabView *view = find_view(name);
+  if (view) {
+    return remove_view_tree(view);
+  }
+  YabWindow *window = find_window(name);
+  if (!window || !window->window) {
+    snprintf(g_error, sizeof(g_error),
+             "window clear: '%s' is not a view or an open window",
+             name ? name : "");
+    return 0;
+  }
+  if (window->window->LockWithTimeout(100000) != B_OK) {
+    set_error("window clear: the window did not respond");
+    return 0;
+  }
+  remove_widgets_in(
+      window, BRect(0.0f, 0.0f, window->width - 1.0f, window->height - 1.0f));
   window->window->Unlock();
 
-  /* The window thread walks the registry on every pointer move, so the entry
-     leaves it under the same lock. */
-  {
-    std::lock_guard<std::mutex> guard(g_window_mutex);
-    YabView *previous = NULL;
-    YabView *entry = g_views;
-    while (entry) {
-      if (entry == view) {
-        if (previous) {
-          previous->next = entry->next;
-        } else {
-          g_views = entry->next;
-        }
-        break;
-      }
-      previous = entry;
-      entry = entry->next;
+  YabView *entry = g_views;
+  while (entry) {
+    YabView *next = entry->next;
+    if (entry->window == window) {
+      unlink_view(entry);
+      destroy_view(entry);
     }
+    entry = next;
   }
-  destroy_view(view);
   return refresh_window(window) ? 1 : 0;
 }
 

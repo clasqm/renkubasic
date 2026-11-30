@@ -350,6 +350,7 @@ statement:  /* empty */
   | tWINDOW tOPEN coordinates to coordinates ',' string_expression ',' string_expression {add_command(cYABOPENWIN);}
   | tWINDOW tCLOSE string_expression {add_command(cYABCLOSEWIN);}
   | tWINDOW tSET string_expression ',' string_expression ',' string_expression {add_command(cYABWINSET);}
+  | tWINDOW tCLEAR string_expression {add_command(cYABWINCLEAR);}
   | tVIEW coordinates to coordinates ',' string_expression ',' string_expression {add_command(cYABVIEW);}
   | tVIEW tREMOVE string_expression {add_command(cYABVIEWREMOVE);}
   | tVIEW tDROPZONE string_expression {add_command(cYABVIEWDROPZONE);}

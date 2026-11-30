@@ -1385,3 +1385,47 @@ the last. Nothing in the widget or canvas path is wrong there.
 The drop still has to be seen on a real app_server: drag a file from Tracker
 onto the yellow area of `m0105` before pressing Remove view, and expect
 `message: [rk_drop_view:_Dropped:/boot/...]`.
+
+## Round 17: `window clear "id"`
+
+yab has one command for deleting a view tree, spelled twice. In its grammar
+`tWINDOW tCLEAR string_expression` and `tVIEW tREMOVE string_expression` both
+push `cWINCLEAR`, and `YabInterface::WindowClear()` is what runs for either: the
+named view's children are removed and deleted, then the view itself, with its
+`DrawClear()` and its entry in the view list. `view remove` therefore already
+had the shape of this round; what was missing was the `window clear` spelling
+and the case where the name is the window's own.
+
+`window clear "id"` is now a command rule in the grammar after `window set`,
+with `cYABWINCLEAR` beside the other yab ids. The runtime goes through one
+helper that `view remove` uses too: widgets inside the view's rectangle are
+detached and deleted, the view leaves `g_views` under `g_window_mutex`, its
+canvas is destroyed, and the window is composited again without it.
+
+yab looks the name up in its view list, where a window's root view is
+registered under the window's name as well, so `window clear win$` deletes the
+root view and everything in it. Views here are flat -- `view` only ever names
+the window a view lives in -- so the window's own name has no view to delete;
+instead it empties the window: every view and widget in it goes and the window
+stays open, which is what a program clearing its root view ends up with. The
+menu bar is a separate structure in this port and stays. A name that is neither
+a view nor an open window is a runtime error naming the command.
+
+`tests/manual/m0106-window-clear` checks both spellings by hand: the first
+window clears one of two views and leaves the other one drawn, the second
+window clears itself by its own name and is then given a fresh Done button,
+which shows the window is still usable -- the difference from `window close`.
+
+Checked here (Linux, no app_server): the parser regenerates under `%expect 6`
+with bison exiting 0, so the grammar is still at exactly six shift/reduce
+conflicts; `rk_yab.cpp` compiles against the Haiku headers; the C sources and
+the stub bridges build and link with a stub for the new entry point; the CLI
+suite is 35 passed, 0 failed, 7 skipped; `--check` accepts `m0106` with no
+compatibility problems.
+
+What only the maintainer can check: that clearing one view leaves the other
+view's text and colour alone, that clearing by the window's name leaves an
+empty but working window, and that `m0106` finishes with Done.
+
+Next slice: `view scale`, and the remaining `window` statements yab has and this
+port does not (`window set` properties beyond title and flags).

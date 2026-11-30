@@ -1,0 +1,86 @@
+// RenkuBASIC manual test: window clear
+// Derived from: yab 1.8.3 Examples/AllInOne.yab and Examples/picture.yab.
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0106
+//
+// yab spells one command two ways: `view remove` and `window clear` both delete
+// a whole view tree. The first window clears a single view and leaves the other
+// one alone; the second window clears itself by its own name and is then usable
+// again (it gets a fresh Done button), which is the difference from
+// `window close`.
+//
+// A human must confirm:
+//   * "Clear the view" turns the yellow area white, its text and any widget in
+//     it gone, while the green area keeps its text
+//   * after "Clear the window" both areas and every button are gone, and a new
+//     "Done" button appears in the otherwise empty window
+//   * both windows close and the program prints "m0106 done" and exits with
+//     status 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 650, 450, "rk_clear_win", "RenkuBASIC window clear"
+layout "left, top", "rk_clear_win"
+
+view 10, 10 to 220, 180, "rk_clear_a", "rk_clear_win"
+draw set "bgcolor", 240, 240, 200, "rk_clear_a"
+draw text 10, 20, "clear me", "rk_clear_a"
+view 240, 10 to 450, 180, "rk_clear_b", "rk_clear_win"
+draw set "bgcolor", 200, 240, 200, "rk_clear_b"
+draw text 10, 20, "stays", "rk_clear_b"
+
+button 10, 200 to 160, 230, "rk_clear_one", "Clear the view", "rk_clear_win"
+button 180, 200 to 300, 230, "rk_clear_done", "Done", "rk_clear_win"
+
+print "press Clear the view, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [" + msg$ + "]"
+  endif
+  if msg$ = "rk_clear_one|" then
+    window clear "rk_clear_a"
+    print "view cleared"
+  endif
+  if msg$ = "rk_clear_done|" or msg$ = "rk_clear_win:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+window close "rk_clear_win"
+
+window open 150, 150 to 650, 450, "rk_clear_win2", "RenkuBASIC window clear"
+view 10, 10 to 220, 180, "rk_clear_c", "rk_clear_win2"
+draw set "bgcolor", 240, 200, 200, "rk_clear_c"
+draw text 10, 20, "clear me too", "rk_clear_c"
+view 240, 10 to 450, 180, "rk_clear_d", "rk_clear_win2"
+draw set "bgcolor", 200, 200, 240, "rk_clear_d"
+draw text 10, 20, "and me", "rk_clear_d"
+button 10, 200 to 160, 230, "rk_clear_all", "Clear the window", "rk_clear_win2"
+
+print "press Clear the window, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [" + msg$ + "]"
+  endif
+  if msg$ = "rk_clear_all|" then
+    window clear "rk_clear_win2"
+    button 180, 200 to 300, 230, "rk_clear_done2", "Done", "rk_clear_win2"
+    print "window cleared"
+  endif
+  if msg$ = "rk_clear_done2|" or msg$ = "rk_clear_win2:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+window close "rk_clear_win2"
+print "m0106 done"
+exit 0
