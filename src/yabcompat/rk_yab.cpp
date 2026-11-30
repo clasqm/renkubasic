@@ -2221,6 +2221,80 @@ double rk_yab_window_get(const char *id, const char *property) {
   return 0.0;
 }
 
+/* yab matches option names and values with BString::IFindFirst(), which ignores
+   case and finds them anywhere in the text. These compare whole words without
+   case instead, so "Look" and "look" both work but "No-Border" is not taken
+   for "Bordered". */
+int32 window_look_from_text(const char *text, char *error, size_t error_size) {
+  if (strcasecmp(text, "document") == 0) {
+    return B_DOCUMENT_WINDOW_LOOK;
+  }
+  if (strcasecmp(text, "titled") == 0) {
+    return B_TITLED_WINDOW_LOOK;
+  }
+  if (strcasecmp(text, "floating") == 0) {
+    return B_FLOATING_WINDOW_LOOK;
+  }
+  if (strcasecmp(text, "modal") == 0) {
+    return B_MODAL_WINDOW_LOOK;
+  }
+  if (strcasecmp(text, "bordered") == 0) {
+    return B_BORDERED_WINDOW_LOOK;
+  }
+  if (strcasecmp(text, "no-border") == 0) {
+    return B_NO_BORDER_WINDOW_LOOK;
+  }
+  snprintf(error, error_size, "unknown window look '%s'", text);
+  return -1;
+}
+
+int32 window_feel_from_text(const char *text, char *error, size_t error_size) {
+  if (strcasecmp(text, "normal") == 0) {
+    return B_NORMAL_WINDOW_FEEL;
+  }
+  if (strcasecmp(text, "modal-app") == 0) {
+    return B_MODAL_APP_WINDOW_FEEL;
+  }
+  if (strcasecmp(text, "modal-all") == 0) {
+    return B_MODAL_ALL_WINDOW_FEEL;
+  }
+  if (strcasecmp(text, "floating-app") == 0) {
+    return B_FLOATING_APP_WINDOW_FEEL;
+  }
+  if (strcasecmp(text, "floating-all") == 0) {
+    return B_FLOATING_ALL_WINDOW_FEEL;
+  }
+  snprintf(error, error_size, "unknown window feel '%s'", text);
+  return -1;
+}
+
+/* The workspace bit for yab's value: "all" for every workspace, a number n for
+   workspace n alone (1 is the first). yab's "Current" cannot be passed through
+   as it is: B_CURRENT_WORKSPACE is 0 in Haiku, and SetWorkspaces(0) hides the
+   window from every workspace. Here "current" keeps the first workspace the
+   window is already on, which is what a program means by it. */
+int window_workspaces_from_text(BWindow *window, const char *text,
+                                uint32 *workspaces, char *error,
+                                size_t error_size) {
+  if (strcasecmp(text, "all") == 0) {
+    *workspaces = B_ALL_WORKSPACES;
+    return 1;
+  }
+  if (strcasecmp(text, "current") == 0) {
+    uint32 current = window->Workspaces();
+    *workspaces = current ? (current & (~current + 1)) : B_ALL_WORKSPACES;
+    return 1;
+  }
+  char *end = NULL;
+  long number = strtol(text, &end, 10);
+  if (end == text || *end != '\0' || number < 1 || number > 32) {
+    snprintf(error, error_size, "unknown workspace '%s'", text);
+    return 0;
+  }
+  *workspaces = (uint32)1 << (number - 1);
+  return 1;
+}
+
 int rk_yab_window_set(const char *id, const char *property, const char *value) {
   clear_error();
   YabWindow *window = find_window(id);
@@ -2233,7 +2307,7 @@ int rk_yab_window_set(const char *id, const char *property, const char *value) {
     set_error("window set: a property is needed");
     return 0;
   }
-  if (strcmp(property, "title") == 0) {
+  if (strcasecmp(property, "title") == 0) {
     if (window->window->LockWithTimeout(100000) != B_OK) {
       set_error("window set: the window did not respond");
       return 0;
@@ -2242,7 +2316,7 @@ int rk_yab_window_set(const char *id, const char *property, const char *value) {
     window->window->Unlock();
     return 1;
   }
-  if (strcmp(property, "flags") == 0) {
+  if (strcasecmp(property, "flags") == 0) {
     char problem[256] = "";
     uint32 current = 0;
     if (window->window->LockWithTimeout(100000) != B_OK) {
@@ -2257,6 +2331,62 @@ int rk_yab_window_set(const char *id, const char *property, const char *value) {
       return 0;
     }
     window->window->SetFlags((uint32)flags);
+    window->window->Unlock();
+    return 1;
+  }
+  if (strcasecmp(property, "look") == 0) {
+    char problem[256] = "";
+    int32 look = window_look_from_text(value ? value : "", problem,
+                                       sizeof(problem));
+    if (look < 0) {
+      snprintf(g_error, sizeof(g_error), "window set: %s", problem);
+      return 0;
+    }
+    if (window->window->LockWithTimeout(100000) != B_OK) {
+      set_error("window set: the window did not respond");
+      return 0;
+    }
+    status_t status = window->window->SetLook((window_look)look);
+    window->window->Unlock();
+    if (status != B_OK) {
+      set_error("window set: the window would not take that look");
+      return 0;
+    }
+    return 1;
+  }
+  if (strcasecmp(property, "feel") == 0) {
+    char problem[256] = "";
+    int32 feel = window_feel_from_text(value ? value : "", problem,
+                                       sizeof(problem));
+    if (feel < 0) {
+      snprintf(g_error, sizeof(g_error), "window set: %s", problem);
+      return 0;
+    }
+    if (window->window->LockWithTimeout(100000) != B_OK) {
+      set_error("window set: the window did not respond");
+      return 0;
+    }
+    status_t status = window->window->SetFeel((window_feel)feel);
+    window->window->Unlock();
+    if (status != B_OK) {
+      set_error("window set: the window would not take that feel");
+      return 0;
+    }
+    return 1;
+  }
+  if (strcasecmp(property, "workspace") == 0) {
+    char problem[256] = "";
+    uint32 workspaces = B_CURRENT_WORKSPACE;
+    if (!window_workspaces_from_text(window->window, value ? value : "",
+                                     &workspaces, problem, sizeof(problem))) {
+      snprintf(g_error, sizeof(g_error), "window set: %s", problem);
+      return 0;
+    }
+    if (window->window->LockWithTimeout(100000) != B_OK) {
+      set_error("window set: the window did not respond");
+      return 0;
+    }
+    window->window->SetWorkspaces(workspaces);
     window->window->Unlock();
     return 1;
   }

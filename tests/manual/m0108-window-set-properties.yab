@@ -1,0 +1,97 @@
+// RenkuBASIC manual test: window set properties
+// Derived from: yab 1.8.3 YabInterface.cpp, YabInterface::WindowSet().
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0108
+//
+// `window set "id", "property", "value"` changes a window while it is open.
+// yab's string form knows Title, Flags, Look, Feel and Workspace. Title and
+// Flags were already there; this test adds Look, Feel and Workspace.
+//
+// A human must confirm:
+//   * "No border" removes the title tab and the window frame; "Titled" brings
+//     the tab back with the window's title on it
+//   * "Floating" keeps this window above the other one when they overlap;
+//     "Normal" lets it go behind again
+//   * "All spaces" keeps the window visible after switching workspaces
+//     (Ctrl+Alt+Left/Right or the Deskbar); "Space 1" makes it belong to the
+//     first workspace only, so it disappears on the second
+//   * "Title" changes the tab text to "window set works"
+//   * "Fixed vert" stops the window from being resized vertically
+//   * "Done" closes the window and the program prints "m0108 done", exit 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 760, 560, "rk_set_win", "RenkuBASIC window set"
+layout "left, top", "rk_set_win"
+
+view 10, 10 to 500, 250, "rk_set_view", "rk_set_win"
+draw set "bgcolor", 255, 255, 255, "rk_set_view"
+draw text 10, 20, "window set look, feel, workspace", "rk_set_view"
+draw flush "rk_set_view"
+
+// A second window gives "floating" something to float above.
+window open 400, 400 to 800, 600, "rk_set_other", "another window"
+
+button 10, 270 to 110, 300, "rk_set_noborder", "No border", "rk_set_win"
+button 130, 270 to 230, 300, "rk_set_titled", "Titled", "rk_set_win"
+button 250, 270 to 350, 300, "rk_set_float", "Floating", "rk_set_win"
+button 370, 270 to 470, 300, "rk_set_normal", "Normal", "rk_set_win"
+
+button 10, 315 to 130, 345, "rk_set_all", "All spaces", "rk_set_win"
+button 140, 315 to 260, 345, "rk_set_one", "Space 1", "rk_set_win"
+button 270, 315 to 370, 345, "rk_set_title", "Title", "rk_set_win"
+button 380, 315 to 500, 345, "rk_set_flags", "Fixed vert", "rk_set_win"
+
+button 10, 360 to 110, 390, "rk_set_done", "Done", "rk_set_win"
+
+print "press the buttons to change the window, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [" + msg$ + "]"
+  endif
+  if msg$ = "rk_set_noborder|" then
+    window set "rk_set_win", "look", "no-border"
+    print "look: no border"
+  endif
+  if msg$ = "rk_set_titled|" then
+    window set "rk_set_win", "look", "titled"
+    print "look: titled"
+  endif
+  if msg$ = "rk_set_float|" then
+    window set "rk_set_win", "feel", "floating-app"
+    print "feel: floating-app"
+  endif
+  if msg$ = "rk_set_normal|" then
+    window set "rk_set_win", "feel", "normal"
+    print "feel: normal"
+  endif
+  if msg$ = "rk_set_all|" then
+    window set "rk_set_win", "workspace", "all"
+    print "workspace: all"
+  endif
+  if msg$ = "rk_set_one|" then
+    window set "rk_set_win", "workspace", "1"
+    print "workspace: 1"
+  endif
+  if msg$ = "rk_set_title|" then
+    window set "rk_set_win", "title", "window set works"
+    print "title: window set works"
+  endif
+  if msg$ = "rk_set_flags|" then
+    window set "rk_set_win", "flags", "not-v-resizable"
+    print "flags: not-v-resizable"
+  endif
+  if msg$ = "rk_set_done|" or msg$ = "rk_set_win:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+window close "rk_set_other"
+window close "rk_set_win"
+print "m0108 done"
+exit 0

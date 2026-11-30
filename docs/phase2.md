@@ -188,9 +188,10 @@ like `rk_gui_save_png()`.
   pointers. A program closes it with `window close`.
 * **Only the properties the tests need exist.** `window get` knows `width`,
   `height`, `position-x`, `position-y`, `frame-width` and `frame-height`;
-  `window set` knows `title` and `flags` (`not-h-resizable`, `not-v-resizable`,
-  `not-zoomable`, `not-closable`, `not-movable`, and their positive forms).
-  Anything else is a runtime error naming the property, not a silent no-op.
+  `window set` knows `title`, `flags` (`not-h-resizable`, `not-v-resizable`,
+  `not-zoomable`, `not-closable`, `not-movable`, and their positive forms),
+  `look`, `feel` and `workspace`. Anything else is a runtime error naming the
+  property, not a silent no-op.
 * **`draw` covers the primitives the GUI tests use.** There is no view removal
   yet.
 * **Bitmaps cover the forms the tests use.** `bitmap w, h, id`,
@@ -1539,3 +1540,58 @@ while "1x here" keeps its original size and place. After the 3x button, "3x" is
 three times the size and sits nearer the top-left corner, with the 2x text
 unchanged below it. The four buttons along the bottom are outside the view and
 keep their size and position throughout.
+
+## Round 19: the rest of `window set`
+
+yab's `window set "id", "option", "value"` reaches
+`YabInterface::WindowSet(option, value, window)`, which handles five options:
+`Flags`, `Look`, `Feel`, `Workspace` and `Title`. It matches the option with
+`BString::IFindFirst()`, so the comparison ignores case and finds the text
+anywhere in the string. `Title` and `Flags` were already here; this round adds
+`Look`, `Feel` and `Workspace` to the same command, so the grammar is untouched
+and stays at exactly six shift/reduce conflicts.
+
+The values are yab's: `document`, `titled`, `floating`, `modal`, `bordered` and
+`no-border` for `look`; `normal`, `modal-app`, `modal-all`, `floating-app` and
+`floating-all` for `feel`; `all`, `current` or a workspace number from 1 for
+`workspace`. Names and values are compared whole and without case, which is how
+yab behaves; a whole-word comparison rather than yab's substring search is
+deliberate, so `no-border` is not taken for `bordered` and `floating-all` for
+`floating-app`.
+
+`SetLook()` and `SetFeel()` talk to the app_server and work on a window that is
+already on screen: the app_server allocates or drops the decorator, so
+`look "no-border"` visibly removes the tab and frame and `look "titled"` puts
+them back. Their status is checked and reported, where yab ignores it.
+
+`workspace` has one difference from yab. yab maps `Current` to
+`B_CURRENT_WORKSPACE`, which is `0` in Haiku, and hands `0` to
+`SetWorkspaces()`, which hides the window from every workspace -- a yab bug, not
+a behaviour worth copying. Here `current` keeps the first workspace the window
+is already on. `all` is `B_ALL_WORKSPACES`, a number `n` is workspace `n` alone.
+Haiku's `SetWorkspaces()` ignores everything for a window whose feel is not
+normal, which is a kit rule and matches what yab gets.
+
+`tests/manual/m0108-window-set-properties` opens a window and a second one
+behind it, with buttons for each property: no border and titled for the look,
+floating and normal for the feel, all spaces and space 1 for the workspace,
+plus the older title and flags so they keep working alongside. A human can see
+the tab go and come back, the window stay in front or drop behind, and the
+window follow or leave the workspace.
+
+Checked here (Linux, no app_server): the parser still regenerates with bison
+exiting 0 under `%expect 6`, so the grammar is still at exactly six
+shift/reduce conflicts (it did not change); `rk_yab.cpp` compiles against the
+Haiku headers, `BWindow::SetLook()`, `SetFeel()` and `SetWorkspaces()` included;
+the C sources and the stub bridges build and link; `--check` accepts `m0108`
+with no compatibility problems; the CLI suite is unchanged.
+
+What only the maintainer can check is everything the manual test lists: the tab
+disappearing and returning, the window floating above the other and dropping
+behind, the workspace bits taking effect, and the title and vertical lock.
+
+Next slice: the other `window set` arities yab has and this port does not
+(`window set "id", "maximize"` and the other action-only options, the
+`ResizeTo`/`MoveTo`/`MinimumTo`/`MaximumTo` pair form, and the
+`BGColor`/`HighColor`/`LowColor` colour form), and `view`'s `count`/`get`
+family where yab has one.
