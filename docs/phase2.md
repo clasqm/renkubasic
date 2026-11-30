@@ -1898,3 +1898,17 @@ runs end to end against the stub and prints 0 for a view, 0 for a bitmap and 1
 for a missing file; the CLI suite is unchanged at 35 passed, 0 failed, 7 skipped
 (Haiku: 40/0/2). What only Haiku can confirm is that the translators actually
 load the PNG the test writes and that the picture lands in the window.
+
+## Round 24 on Haiku
+
+`deb08f3` built clean and passed everything: CLI 40 passed, 0 failed, 2 skipped;
+GUI 22 passed, 0 failed, 0 skipped, with `g0124-draw-image` among them, so the
+translation kit reads the PNG the test captures with `screenshot`, and the
+command answers 0 into a view, 0 into a bitmap and 1 for a file that does not
+exist. The manual suites m0100 to m0109 passed as well.
+
+One thing the run does not settle: `g0124` closes its window as soon as its
+assertions pass, which is too quick to watch, so the picture is confirmed by the
+returned codes and by the files the test captures, not by eye. A manual test
+that leaves the window up until a button is pressed, in the m01xx style, would
+cover the look of it.
