@@ -1527,3 +1527,15 @@ really is scaled and moved, that the earlier text does not change, and that
 
 Next slice: the remaining `window set` properties, and `view`'s
 `count`/`get` family where yab has one.
+
+The Haiku run of that commit built cleanly and passed everything: CLI 40
+passed, 0 failed, 2 skipped; GUI 20 passed, 0 failed; manual `m0100` through
+`m0107` all passed, with `m0107` printing `scale 2`, `scale 3` and `m0107 done`.
+
+Three screenshots of `m0107` show the scale doing the three things the command
+model predicts. At 1x the view holds only "1x here". After the 2x button, "2x"
+appears at twice the size and at twice the distance from the view's origin,
+while "1x here" keeps its original size and place. After the 3x button, "3x" is
+three times the size and sits nearer the top-left corner, with the 2x text
+unchanged below it. The four buttons along the bottom are outside the view and
+keep their size and position throughout.
