@@ -2411,6 +2411,32 @@ int rk_yab_view_dropzone(const char *view_name) {
   return 1;
 }
 
+/* `view scale "id", "option", value`. yab ignores the option string -- the
+   check for it is commented out in `YabInterface::Scale()` -- and calls
+   `SetScale()` on the view, so the scale changes the view's coordinate system:
+   drawing done afterwards is scaled and shifted, and the pixels already in the
+   view keep the size they were drawn at. */
+int rk_yab_view_scale(const char *view_name, const char *option, double value) {
+  clear_error();
+  (void)option;
+  YabView *view = find_view(view_name);
+  if (!view) {
+    snprintf(g_error, sizeof(g_error), "view scale: '%s' is not a view",
+             view_name ? view_name : "");
+    return 0;
+  }
+  if (value == 0.0) {
+    set_error("view scale: a scale of 0 cannot be drawn with");
+    return 0;
+  }
+  view->canvas->Lock();
+  view->view->SetScale((float)value);
+  view->view->Invalidate();
+  view->view->Sync();
+  view->canvas->Unlock();
+  return refresh_window(view->window) ? 1 : 0;
+}
+
 int rk_yab_view_set_font(const char *spec, const char *view_name) {
   clear_error();
   YabView *view = find_view(view_name);

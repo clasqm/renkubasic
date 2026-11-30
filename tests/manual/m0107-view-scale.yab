@@ -1,0 +1,69 @@
+// RenkuBASIC manual test: view scale
+// Derived from: yab 1.8.3 YabInterface.cpp, YabInterface::Scale().
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0107
+//
+// `view scale "id", "option", value` scales a view's coordinate system, as
+// BView::SetScale() does: only drawing done afterwards is scaled and moved, and
+// the pixels already in the view keep the size they were drawn at. yab ignores
+// the option string, so any word works there.
+//
+// A human must confirm:
+//   * "1x here" is drawn normally, and pressing "1x again" draws a second,
+//     equally sized "1x again" lower down
+//   * pressing "2x" draws "2x" at twice the position and twice the size, and
+//     "3x" three times, without the earlier text changing size
+//   * the view keeps its rectangle; the buttons outside it are unaffected
+//   * "Done" closes the window and the program prints "m0107 done", exit 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 700, 480, "rk_scale_win", "RenkuBASIC view scale"
+layout "left, top", "rk_scale_win"
+
+view 10, 10 to 500, 250, "rk_scale_view", "rk_scale_win"
+draw set "bgcolor", 255, 255, 255, "rk_scale_view"
+draw text 10, 20, "1x here", "rk_scale_view"
+draw flush "rk_scale_view"
+
+button 10, 270 to 110, 300, "rk_scale_1", "1x", "rk_scale_win"
+button 130, 270 to 230, 300, "rk_scale_2", "2x", "rk_scale_win"
+button 250, 270 to 350, 300, "rk_scale_3", "3x", "rk_scale_win"
+button 370, 270 to 470, 300, "rk_scale_done", "Done", "rk_scale_win"
+
+print "press 2x and 3x, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [" + msg$ + "]"
+  endif
+  if msg$ = "rk_scale_1|" then
+    view scale "rk_scale_view", "scale", 1
+    draw text 10, 120, "1x again", "rk_scale_view"
+    draw flush "rk_scale_view"
+    print "scale 1"
+  endif
+  if msg$ = "rk_scale_2|" then
+    view scale "rk_scale_view", "scale", 2
+    draw text 10, 50, "2x", "rk_scale_view"
+    draw flush "rk_scale_view"
+    print "scale 2"
+  endif
+  if msg$ = "rk_scale_3|" then
+    view scale "rk_scale_view", "scale", 3
+    draw text 5, 25, "3x", "rk_scale_view"
+    draw flush "rk_scale_view"
+    print "scale 3"
+  endif
+  if msg$ = "rk_scale_done|" or msg$ = "rk_scale_win:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+window close "rk_scale_win"
+print "m0107 done"
+exit 0

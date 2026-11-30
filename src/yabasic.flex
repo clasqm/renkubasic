@@ -295,6 +295,8 @@ COLORCONTROL {BEGIN(YABKEY);return tCOLORCONTROL;}
 <YABKEY>REMOVE/[ \t] {BEGIN(INITIAL);return tREMOVE;}
   /* `view dropzone "id"`: the view accepts files dragged onto it. */
 <YABKEY>DROPZONE/[ \t] {BEGIN(INITIAL);return tDROPZONE;}
+  /* `view scale "id", "option", value`: later drawing in the view is scaled. */
+<YABKEY>SCALE/[ \t] {BEGIN(INITIAL);return tSCALE;}
 <YABKEY>SELECT/[ \t] {BEGIN(INITIAL);return tSELECT;}
 <YABKEY>SORT/[ \t] {BEGIN(INITIAL);return tSORT;}
 <YABKEY>EXPAND/[ \t] {BEGIN(INITIAL);return tEXPAND;}

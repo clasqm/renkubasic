@@ -388,6 +388,13 @@ int rk_yab_window_clear(const char *id);
    in `message$` as "id:_Dropped:path|", one per file, as in yab. */
 int rk_yab_view_dropzone(const char *id);
 
+/* `view scale "id", "option", value`: yab passes the option string and
+   ignores it (its own check for it is commented out), then scales the view's
+   coordinate system, so drawing done afterwards is scaled and shifted while
+   the pixels already there keep their size. Returns 1 on success, 0 with the
+   reason in rk_yab_last_error(). */
+int rk_yab_view_scale(const char *id, const char *option, double value);
+
 /* ---- audio ------------------------------------------------------------- */
 
 /* `sound play path$, loop` starts a file through the game kit; `loop` other

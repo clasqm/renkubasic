@@ -1291,6 +1291,7 @@ static void initialize(void)
   cexplanation[cYABVIEW] = "YABVIEW";
   cexplanation[cYABVIEWREMOVE] = "YABVIEWREMOVE";
   cexplanation[cYABVIEWDROPZONE] = "YABVIEWDROPZONE";
+  cexplanation[cYABVIEWSCALE] = "YABVIEWSCALE";
   cexplanation[cYABDRAWSETTEXT] = "YABDRAWSETTEXT";
   cexplanation[cYABDRAWSETCOLOUR] = "YABDRAWSETCOLOUR";
   cexplanation[cYABDRAWTEXT] = "YABDRAWTEXT";
@@ -2036,6 +2037,7 @@ static void run_it()
       case cYABVIEW:
       case cYABVIEWREMOVE:
       case cYABVIEWDROPZONE:
+      case cYABVIEWSCALE:
       case cYABDRAWSETTEXT:
       case cYABDRAWSETCOLOUR:
       case cYABDRAWTEXT:

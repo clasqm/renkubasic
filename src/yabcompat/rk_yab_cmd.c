@@ -133,6 +133,14 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_view_dropzone(id));
     break;
   }
+  case cYABVIEWSCALE: {
+    double value = take_number();
+    char *option = take_string();
+    char *id = take_string();
+
+    expect(rk_yab_view_scale(id, option, value));
+    break;
+  }
   case cYABDRAWSETTEXT: {
     char *view = take_string();
     char *value = take_string();

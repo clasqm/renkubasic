@@ -1480,3 +1480,50 @@ which is the part that shows `window clear` empties a window without closing
 it. Both spellings of the command are now confirmed.
 
 Next slice: `view scale`, and the remaining `window set` properties.
+
+## Round 18: `view scale "id", "option", value`
+
+yab's rule is `tVIEW tSCALE string_expression ',' string_expression ',' expression`,
+and `YabInterface::Scale()` looks the view up in its view list, calls
+`SetScale(value)`, then `Invalidate()` and `Sync()`. The option string is
+accepted and then ignored: the code that would have rejected anything but
+"Scale" is commented out in the shipped source, so `view scale v$, "whatever", 2`
+works in yab.
+
+The same three things happen here. The command rule sits after `view dropzone`
+and pushes `cYABVIEWSCALE`; the runtime resolves the view, scales the BView that
+draws into its canvas, invalidates and syncs it, and composites the window
+again. `BView::SetScale()` changes the coordinate system rather than the
+pixels, so the scale applies to the drawing done afterwards -- text and shapes
+drawn after the call are scaled and moved by the same factor -- while whatever
+was already in the view keeps the size it was drawn at. That is what yab
+produces too, since its views draw the same way.
+
+A scale of 0 is refused with an error: it is not a transform anything can be
+drawn with, and yab's own arithmetic would divide by it. Negative values are
+passed through, as in Haiku, where they mirror the coordinates.
+
+One difference follows from the view model already recorded for `view remove`:
+widgets here are children of the window's display view placed inside the view's
+rectangle, so a button in a scaled view stays where it is. In yab it is a child
+of the view and would be scaled with it. Nothing in the yab examples depends on
+that; it is noted rather than papered over.
+
+`tests/manual/m0107-view-scale` draws "1x here", then a 1x, a 2x and a 3x text
+on demand, so a human can see each one arrive at twice and three times the
+position and size while the earlier text stays put, and that the view keeps its
+rectangle and the buttons outside it are untouched.
+
+Checked here (Linux, no app_server): the parser regenerates with bison exiting
+0 under `%expect 6`, so the grammar is still at exactly six shift/reduce
+conflicts; `rk_yab.cpp` compiles against the Haiku headers (`BView::SetScale()`
+included); the C sources and the stub bridges build and link; `view scale` runs
+end to end on the stub interpreter and `--check` accepts `m0107` with no
+compatibility problems; the CLI suite is 35 passed, 0 failed, 7 skipped.
+
+What only the maintainer can check: that the text drawn after `view scale`
+really is scaled and moved, that the earlier text does not change, and that
+`m0107` finishes with Done.
+
+Next slice: the remaining `window set` properties, and `view`'s
+`count`/`get` family where yab has one.
