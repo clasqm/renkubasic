@@ -1759,3 +1759,22 @@ Deskbar.
 
 Next slice: yab's `pcworkspaces()` and its `workspace` window getter, or the
 next gap in the compatibility notes.
+
+## Round 21's second Haiku run
+
+The maintainer ran `dadb444` again, this time leaving the window up long enough
+to take six screenshots. CLI 40 passed, 0 failed, 2 skipped; GUI 20 passed,
+0 failed, 0 skipped; `m0109` passed; `m0108` was killed by the runner after its
+300 s timeout with `flags: not-v-resizable` as the last line. The loop was
+still answering buttons at that point -- every press had printed its line --
+and the six screenshots span four minutes, so the run ran out of time before
+Done rather than failing. Both manual tests now allow 900 s, and each says why.
+
+The screenshots settle the look/feel question the first run left open. In
+order: the titled window; after "No border", no tab and no frame with the view
+and all its buttons untouched; after "Floating" and "Normal", that same
+no-border frame unchanged, which is right because a feel changes stacking and
+not the look; after "Titled", the tab is back with the window's title on it;
+and after "All spaces" the window is still on the current workspace. The
+stacking and workspace halves still need the other window to be clicked and a
+second workspace to exist, so a single screenshot cannot confirm them.

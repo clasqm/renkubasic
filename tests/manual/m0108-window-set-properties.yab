@@ -27,7 +27,9 @@
 //   * "Done" closes the window and the program prints "m0108 done", exit 0
 
 // @requires: gui
-// @timeout: 300
+// @timeout: 900
+//   Fifteen minutes: the checklist asks for several screenshots, and taking
+//   them took longer than five minutes on the first proper run.
 
 window open 150, 150 to 760, 560, "rk_set_win", "RenkuBASIC window set"
 layout "left, top", "rk_set_win"

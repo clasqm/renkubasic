@@ -33,7 +33,9 @@
 //   * "Done" closes the window and the program prints "m0109 done", exit 0
 
 // @requires: gui
-// @timeout: 300
+// @timeout: 900
+//   Fifteen minutes: the freeze and dim steps wait on the clock, and the window
+//   is resized twice by the limits step, so a careful pass takes a while.
 
 window open 150, 150 to 760, 560, "rk_arity_win", "RenkuBASIC window set"
 layout "left, top", "rk_arity_win"
