@@ -1,0 +1,63 @@
+// RenkuBASIC GUI test: draw image
+// Derived from: yab 1.8.3 YabInterface::CreateImage() and graphic.c's
+//               createimage().
+//
+// `draw image x, y, file, view` loads a picture file with the translation kit
+// and draws it into a view or into a bitmap. It answers yab's own codes instead
+// of raising an error: 0 when the picture was drawn, 1 when the file cannot be
+// opened, 2 with no translator roster, 3 when no translator reads the file and
+// 4 when the translated bitmap cannot be detached. A yab program tests that
+// number, so a missing file is not a program failure.
+//
+// Every value is printed as it is read, so a run that stops partway says which
+// call stopped it.
+
+// @requires: gui
+// @timeout: 60
+
+import harness
+
+window open 100, 100 to 460, 360, "rk_img_win", "RenkuBASIC draw image"
+view 0, 0 to 199, 149, "rk_img_src", "rk_img_win"
+view 200, 0 to 359, 159, "rk_img_dst", "rk_img_win"
+
+// A picture to load: draw one, then capture the view it was drawn in.
+draw set "bgcolor", 255, 255, 255, "rk_img_src"
+draw set "highcolor", 0, 0, 200, "rk_img_src"
+draw rect 10, 10 to 100, 80, "rk_img_src"
+draw circle 150, 100, 40, "rk_img_src"
+draw flush "rk_img_src"
+screenshot 0, 0 to 199, 149, "rk-image.png"
+assert_true(bfilesize("rk-image.png") > 100, "the picture to load was written")
+print "step: picture written"
+
+// The four-argument form draws into a view and answers 0.
+ok = draw image 0, 0, "rk-image.png", "rk_img_dst"
+print "draw image into a view: ", ok
+assert_eq(ok, 0, "draw image reports success with 0")
+draw flush "rk_img_dst"
+screenshot 0, 0 to 359, 159, "rk-image-view.png"
+assert_true(bfilesize("rk-image-view.png") > 100, "the window was captured")
+print "step: drawn into a view"
+
+// A bitmap is a target too, and `draw bitmap` then blits what was drawn there.
+bitmap 200, 150, "rk_img_bmp"
+in_bitmap = draw image 0, 0, "rk-image.png", "rk_img_bmp"
+print "draw image into a bitmap: ", in_bitmap
+assert_eq(in_bitmap, 0, "a bitmap is a drawing target as well")
+draw bitmap 0, 0, "rk_img_bmp", "alpha", "rk_img_dst"
+draw flush "rk_img_dst"
+screenshot 0, 0 to 359, 159, "rk-image-bitmap.png"
+assert_true(bfilesize("rk-image-bitmap.png") > 100, "the bitmap was captured")
+print "step: drawn into a bitmap"
+
+// A file no translator can open answers 1 and draws nothing.
+missing = draw image 0, 0, "rk-no-such-image.png", "rk_img_dst"
+print "draw image of a missing file: ", missing
+assert_eq(missing, 1, "a file that cannot be opened answers 1")
+
+bitmap remove "rk_img_bmp"
+sleep 0.1
+window close "rk_img_win"
+print "g0124 done"
+exit 0

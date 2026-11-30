@@ -203,6 +203,10 @@ like `rk_gui_save_png()`.
   form (`bitmap get 32, id, path`), the scaling form of `draw bitmap`
   (`draw bitmap x1, y1 to x2, y2, …`), `bitmap get` copying a screen area, and
   `canvas drag`. Each is an error naming the command, not a silent no-op.
+* **`draw image` covers yab's four-argument form.** `draw image x, y, file,
+  view` loads any picture a translator reads and answers yab's codes; the `to`
+  form (a rectangle to scale the picture into) needs six arguments and the
+  interpreter's function dispatch stops at four, so it is a syntax error.
 * **The column box has no horizontal scrolling.** Haiku's `BColumnListView` is
   a private header, so the column box is a plain `BListView` that draws its own
   cells under its own header row; it scrolls vertically only, and a column
@@ -1848,3 +1852,49 @@ and `window get workspace: 2` through the stub, which is what the stub answers;
 `--check` reports 0 possible problems for `g0104`; the CLI suite is unchanged at
 35 passed, 0 failed, 7 skipped (Haiku: 40/0/2). The new statements can only be
 confirmed on Haiku, where both numbers come from the real screen.
+
+## Round 24: `draw image`
+
+Round 23's run on Haiku built clean and passed everything: CLI 40 passed, 0
+failed, 2 skipped; GUI 21 passed, 0 failed, 0 skipped, with `g0104` among them,
+so both workspace numbers come from the real screen and the `focused` getter
+answers 0 without faulting. The manual suites m0100 to m0109 passed as well.
+
+`draw image` is the next gap. It is yab's way to put a picture file on a view:
+the file is read through the translation kit, so whatever translator exists
+(PNG, JPEG, TIFF, …) decides which formats work, and the picture is drawn with
+`B_OP_ALPHA` into the view's canvas, which is how yab draws it. A view, a canvas
+and a bitmap all answer to it, as they do in yab. Two differences from a
+`draw` statement: it is a *function*, written without parentheses, so its value
+is the result, and its result is yab's own code rather than a runtime error -- 0
+when the picture was drawn, 1 when the file cannot be opened, 2 with no
+translator roster, 3 when no translator reads the file, 4 when the translated
+bitmap cannot be detached. yab's examples test that number
+(`err = draw image 0,0, "img/image.png", "MainView"`), so a file a program
+merely probes for must not stop it. A name no view or bitmap answers to is an
+error, which is also what yab raises.
+
+The grammar gained one keyword, `IMAGE`, next to `BITMAP`, and one production in
+the expression rules. yab makes `image` a keyword everywhere (its scanner rule
+is unqualified); here it is a keyword only directly after `draw`, like `set`,
+`get` and `remove`, so a program keeps its `image` variable -- one check in this
+round's scratch run assigns 7 to `image` after using the command. The
+production ends in a string expression, so it would add a seventh shift/reduce
+conflict at a following `+`; it carries `%prec tARGUMENT` like the list family's
+getters, which states the shift explicitly, so `%expect 6` still holds.
+
+Not ported: the `to` form (`draw image 0,0 to 31,31, file, view`, which yab's
+Sokoban and Walk examples use) needs six arguments, and the interpreter's
+function dispatch stops at four. Relative paths are resolved from the current
+directory; yab also prepends its own application directory, which RenkuBASIC
+does not have. And, like every other `draw` command here, the picture reaches
+the window at the next `draw flush`, where yab repaints the view at once.
+
+Checked here (Linux, no app_server): bison exits 0 with six shift/reduce
+conflicts; flex regenerates `src/flex.c`; `rk_yab.cpp` passes `-fsyntax-only`
+against Haiku's public headers; every C source plus the stub bridges compiles and
+links; `--check` reports 0 possible problems for the new test; the test itself
+runs end to end against the stub and prints 0 for a view, 0 for a bitmap and 1
+for a missing file; the CLI suite is unchanged at 35 passed, 0 failed, 7 skipped
+(Haiku: 40/0/2). What only Haiku can confirm is that the translators actually
+load the PNG the test writes and that the picture lands in the window.

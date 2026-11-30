@@ -473,6 +473,12 @@ int rk_yab_bitmap_draw(double x, double y, const char *id, const char *mode,
 /* `bitmap get id, option, path`: an icon for a file ("path") or a MIME type
    ("mime16", "mime32"). */
 int rk_yab_bitmap_get(const char *id, const char *option, const char *argument);
+/* `draw image x, y, file, view`: load a picture file with the translation kit
+   and draw it into a view or a bitmap. The answer is yab's: 0 when the picture
+   was drawn, 1 when the file cannot be opened, 2 with no translator roster, 3
+   when no translator reads the file and 4 when the bitmap cannot be detached. */
+int rk_yab_draw_image(double x, double y, const char *file,
+                      const char *view);
 /* `bitmap remove id`: frees the bitmap. */
 int rk_yab_bitmap_remove(const char *id);
 

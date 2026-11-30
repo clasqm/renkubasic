@@ -1011,6 +1011,12 @@ void function(struct command *cmd) /* performs a function */
     rk_yab_check();
     result = stNUMBER;
     break;
+  case fYABDRAWIMAGE:
+    /* draw image x, y, file, view: yab's own codes, 0 when it was drawn. */
+    value = rk_yab_draw_image(a1->value, a2->value, a3->pointer, a4->pointer);
+    rk_yab_check();
+    result = stNUMBER;
+    break;
   /* RenkuBASIC extensions. The bridge returns an empty string instead of NULL,
      so the copy is always safe. */
   case fYABTEXTCONTROLGET:

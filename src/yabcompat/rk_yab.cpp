@@ -6800,6 +6800,67 @@ int rk_yab_bitmap_remove(const char *id) {
   return 0;
 }
 
+/* yab's `draw image x, y, file, view`. The picture is read by the translation
+   kit, which is the same path `screenshot` writes with, and drawn with
+   B_OP_ALPHA, as yab draws it. The answer is yab's own: 0 when the picture was
+   drawn, 1 when the file cannot be opened, 2 with no roster, 3 when no
+   translator reads the file and 4 when the bitmap cannot be detached. A yab
+   program tests that number, so a file it cannot read is not a runtime error.
+   A name no view or bitmap answers to is an error, as it is in yab. */
+int rk_yab_draw_image(double x, double y, const char *file,
+                      const char *target_name) {
+  clear_error();
+  YabView *view = find_view(target_name);
+  YabBitmap *bitmap = view ? NULL : find_bitmap(target_name);
+
+  if (!view && !bitmap) {
+    snprintf(g_error, sizeof(g_error),
+             "draw image: view '%s' does not exist",
+             target_name ? target_name : "");
+    return 0;
+  }
+  BFile image(file ? file : "", B_READ_ONLY);
+  if (image.InitCheck() != B_OK) {
+    return 1;
+  }
+  BTranslatorRoster *roster = BTranslatorRoster::Default();
+  if (!roster) {
+    return 2;
+  }
+  BBitmapStream stream;
+  if (roster->Translate(&image, NULL, NULL, &stream, B_TRANSLATOR_BITMAP) !=
+      B_OK) {
+    return 3;
+  }
+  BBitmap *picture = NULL;
+  if (stream.DetachBitmap(&picture) != B_OK || !picture) {
+    return 4;
+  }
+
+  if (view) {
+    view->canvas->Lock();
+    drawing_mode previous = view->view->DrawingMode();
+    view->view->SetDrawingMode(B_OP_ALPHA);
+    view->view->DrawBitmap(picture, BPoint((float)x, (float)y));
+    view->view->SetDrawingMode(previous);
+    view->view->Sync();
+    view->canvas->Unlock();
+  } else {
+    bitmap->bitmap->Lock();
+    BView *canvas = bitmap->bitmap->ChildAt(0);
+    if (canvas) {
+      drawing_mode previous = canvas->DrawingMode();
+      canvas->SetDrawingMode(B_OP_ALPHA);
+      canvas->DrawBitmap(picture, BPoint((float)x, (float)y));
+      canvas->SetDrawingMode(previous);
+      canvas->Sync();
+    }
+    bitmap->bitmap->Unlock();
+  }
+  delete picture;
+  return 0;
+}
+
 /* ---- file attributes ---------------------------------------------------- */
 
 /* yab reads every attribute through one buffer and never reads more of it than

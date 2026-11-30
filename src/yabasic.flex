@@ -312,6 +312,7 @@ COLORCONTROL {BEGIN(YABKEY);return tCOLORCONTROL;}
   /* `clipboard copy` and `clipboard paste$`; yab spells the getter with the
      dollar, and both words are only keywords after `clipboard`. */
 <YABKEY>BITMAP {BEGIN(INITIAL);return tBITMAP;} /* `draw bitmap` */
+<YABKEY>IMAGE {BEGIN(INITIAL);return tIMAGE;} /* `draw image` */
 <YABKEY>COPY {BEGIN(INITIAL);return tCOPY;}
 <YABKEY>"PASTE$" {BEGIN(INITIAL);return tPASTE;}
 <YABKEY>"TRANSLATE$" {BEGIN(INITIAL);return tTRANSLATE;}

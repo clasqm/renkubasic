@@ -175,8 +175,9 @@ void collect_missing_clauses(char *string, char exclude) {
 %token tMENU tSUBMENU tSUBSUBMENU tCLIPBOARD tCOPY tPASTE tTRANSLATE tMESSAGE
 %token tATTRIBUTE
 /* Bitmaps: `bitmap w, h, name`, `bitmap get id, option, arg`,
-   `bitmap remove id` and `draw bitmap x, y, id, mode, view`. */
-%token tBITMAP
+   `bitmap remove id` and `draw bitmap x, y, id, mode, view`. `draw image`
+   is the function that loads a picture file into a view. */
+%token tBITMAP tIMAGE
 /* yab's dialogs. `alert` is a command here, `popupmenu` and `filepanel` are
    string functions; all three wait for the user. */
 %token tALERT tFILEPANEL tPOPUPMENU
@@ -792,6 +793,7 @@ function: tSIN '(' expression ')' {create_function(fSIN);}
   | tTABVIEW tGET string_expression %prec tARGUMENT {create_function(fYABTABVIEWGET);}
   | tDRAW tGET string_expression ',' string_expression {create_function(fYABDRAWGET);}
   | tDRAW tGET string_expression ',' string_expression ',' string_expression {create_function(fYABDRAWGETTEXT);}
+  | tDRAW tIMAGE expression ',' expression ',' string_expression ',' string_expression %prec tARGUMENT {create_function(fYABDRAWIMAGE);}
   | tBFILESIZE '(' string_expression ')' {create_function(fYABBFILESIZE);}
   ;
 
