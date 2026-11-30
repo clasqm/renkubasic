@@ -1454,3 +1454,29 @@ now guards it: `cleared` makes the button act once and a second press prints
 "the view was already cleared". The message queue itself is fine; `rk_yab_message()`
 appends a window's queue and clears it under the window lock, so one event
 cannot be read twice.
+
+The re-run passed everything: CLI 40 passed, 0 failed, 2 skipped; GUI 20
+passed, 0 failed; manual `m0100` through `m0106` all passed. `m0106`'s log shows
+the guard doing its job and the whole round working on a real app_server:
+
+```
+view cleared
+message: [rk_clear_one|]
+the view was already cleared
+message: [rk_clear_done|]
+press Clear the window, then Done
+message: [rk_clear_win2:_Activated|]
+message: [rk_clear_all|]
+window cleared
+message: [rk_clear_done2|]
+m0106 done
+```
+
+The extra press again came before Done -- the button is clicked twice in a row,
+not once -- so the double press is the tester's own habit rather than a
+duplicated event. The second window reports one `rk_clear_all|`, `window
+cleared`, and then a Done button that was created after the clear answers,
+which is the part that shows `window clear` empties a window without closing
+it. Both spellings of the command are now confirmed.
+
+Next slice: `view scale`, and the remaining `window set` properties.
