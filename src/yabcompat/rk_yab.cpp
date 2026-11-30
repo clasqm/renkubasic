@@ -2179,7 +2179,13 @@ int rk_yab_window_count(void) {
 double rk_yab_window_get(const char *id, const char *property) {
   clear_error();
   YabWindow *window = find_window(id);
-  if (!window || !window->window) {
+  bool open = window && window->window;
+  /* yab asks `exists` before it looks for the window, so a name that is not
+     open answers false there instead of being an error. */
+  if (property && strcmp(property, "exists") == 0) {
+    return open ? 1.0 : 0.0;
+  }
+  if (!open) {
     snprintf(g_error, sizeof(g_error), "window get: '%s' is not open",
              id ? id : "");
     return 0.0;
@@ -2193,6 +2199,9 @@ double rk_yab_window_get(const char *id, const char *property) {
   }
   if (strcmp(property, "height") == 0) {
     return (double)window->height;
+  }
+  if (strcmp(property, "minimized-to-deskbar") == 0) {
+    return window->window->IsMinimized() ? 1.0 : 0.0;
   }
   if (strcmp(property, "position-x") == 0 || strcmp(property, "position-y") == 0 ||
       strcmp(property, "frame-width") == 0 ||
@@ -2800,6 +2809,48 @@ double rk_yab_view_get(const char *property, const char *view_name) {
     return 0.0;
   }
   snprintf(g_error, sizeof(g_error), "draw get: '%s' is not a view property",
+           property);
+  return 0.0;
+}
+
+/* `view get "id", "option"`: yab's ViewGet(). The option is settled before
+   the view is looked up and `exists` answers false rather than being an
+   error, which is what yab does. The position is the view's frame inside its
+   window and the size counts both end pixels, as yab's IntegerWidth() does.
+   `focused` is always false: a view here is drawn into an offscreen bitmap and
+   blitted, so it is not a child of the window and never takes the keyboard
+   focus, and yab's plain views do not take it either. */
+double rk_yab_view_get_number(const char *id, const char *property) {
+  clear_error();
+  if (!property) {
+    set_error("view get: an option is needed");
+    return 0.0;
+  }
+  if (strcmp(property, "exists") == 0) {
+    return find_view(id) ? 1.0 : 0.0;
+  }
+  YabView *view = find_view(id);
+  if (!view) {
+    snprintf(g_error, sizeof(g_error), "view get: '%s' is not a view",
+             id ? id : "");
+    return 0.0;
+  }
+  if (strcmp(property, "position-x") == 0) {
+    return (double)view->rect.left;
+  }
+  if (strcmp(property, "position-y") == 0) {
+    return (double)view->rect.top;
+  }
+  if (strcmp(property, "width") == 0) {
+    return (double)(view->rect.Width() + 1.0f);
+  }
+  if (strcmp(property, "height") == 0) {
+    return (double)(view->rect.Height() + 1.0f);
+  }
+  if (strcmp(property, "focused") == 0) {
+    return view->view->IsFocus() ? 1.0 : 0.0;
+  }
+  snprintf(g_error, sizeof(g_error), "view get: '%s' is not a view option",
            property);
   return 0.0;
 }

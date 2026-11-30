@@ -941,6 +941,11 @@ void function(struct command *cmd) /* performs a function */
     rk_yab_check();
     result = stNUMBER;
     break;
+  case fYABVIEWGET:
+    value = rk_yab_view_get_number(a1->pointer, a2->pointer);
+    rk_yab_check();
+    result = stNUMBER;
+    break;
   /* The containers' getters: a split view's bar position (the option names
      what is read) and a tab or stack view's selected page. */
   case fYABSPLITVIEWGET:

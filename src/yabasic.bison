@@ -761,6 +761,7 @@ function: tSIN '(' expression ')' {create_function(fSIN);}
      string_function: string_function results are popped as strings. */
   | tWINDOW tCOUNT {create_function(fYABNUMWINDOWS);}
   | tWINDOW tGET string_expression ',' string_expression {create_function(fYABWINDOWGET);}
+  | tVIEW tGET string_expression ',' string_expression %prec tARGUMENT {create_function(fYABVIEWGET);}
   /* `attribute get(name, file)` reads an attribute as a number, so it is a
      numeric function; `attribute get$` above is the string one. */
   | tATTRIBUTE tGET '(' string_expression ',' string_expression ')' {create_function(fYABATTRIBUTEGETNUM);}

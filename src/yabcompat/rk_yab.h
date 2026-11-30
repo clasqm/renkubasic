@@ -44,8 +44,10 @@ int rk_yab_window_close(const char *id);
 /* Number of open windows, or 0 when none is open. */
 int rk_yab_window_count(void);
 /* Numeric window property: "width", "height", "position-x", "position-y",
-   "frame-width", "frame-height". Returns 0 and sets the error for an unknown
-   property or a missing window. */
+   "frame-width", "frame-height", "minimum-width", "minimum-height",
+   "maximum-width", "maximum-height", "minimized-to-deskbar" or "exists".
+   `exists` answers 0 for a name that is not open; every other property
+   returns 0 and sets the error for an unknown property or a missing window. */
 double rk_yab_window_get(const char *id, const char *property);
 /* Textual window properties: "title" and "flags". */
 int rk_yab_window_set(const char *id, const char *property, const char *value);
@@ -73,6 +75,10 @@ int rk_yab_view_set_colour(const char *property, int r, int g, int b,
    (the last one needs rk_yab_view_text_width). */
 double rk_yab_view_get(const char *property, const char *view);
 double rk_yab_view_text_width(const char *text, const char *view);
+/* `view get id, option`: yab's ViewGet(). "position-x", "position-y",
+   "width", "height", "exists" (0 for a name that is not a view) and
+   "focused" (always 0: a view is not a focusable child of the window). */
+double rk_yab_view_get_number(const char *id, const char *property);
 
 /* ---- drawing ---------------------------------------------------------- */
 

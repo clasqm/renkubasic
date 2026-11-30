@@ -1,0 +1,39 @@
+// RenkuBASIC GUI test: view get and the rest of window get
+// Derived from: yab 1.8.3 YabInterface::ViewGet() and WindowGet().
+//
+// `view get "id", "option"` reads a view's frame and whether it is there;
+// `window get` also answers `exists` and `minimized-to-deskbar`. The numbers
+// are the same ones yab reports: the frame's position inside the window and
+// its size counting both end pixels.
+
+// @requires: gui
+// @timeout: 30
+
+import harness
+
+window open 100, 100 to 500, 400, "rk_get_win", "RenkuBASIC view get"
+view 10, 20 to 110, 70, "rk_get_view", "rk_get_win"
+
+assert_eq(view get "rk_get_view", "position-x", 10, "view x position")
+assert_eq(view get "rk_get_view", "position-y", 20, "view y position")
+assert_eq(view get "rk_get_view", "width", 101, "view width counts both end pixels")
+assert_eq(view get "rk_get_view", "height", 51, "view height counts both end pixels")
+assert_eq(view get "rk_get_view", "exists", 1, "an open view exists")
+assert_eq(view get "rk_no_such_view", "exists", 0, "a missing view does not exist")
+assert_eq(view get "rk_get_view", "focused", 0, "a drawn view is never focused")
+
+assert_eq(window get "rk_get_win", "exists", 1, "an open window exists")
+assert_eq(window get "rk_no_such_window", "exists", 0, "a missing window does not exist")
+assert_eq(window get "rk_get_win", "minimized-to-deskbar", 0, "the window starts on screen")
+
+// `minimize` toggles, so the same command brings the window back.
+window set "rk_get_win", "minimize"
+sleep 0.3
+assert_eq(window get "rk_get_win", "minimized-to-deskbar", 1, "minimize reports itself")
+window set "rk_get_win", "minimize"
+sleep 0.3
+assert_eq(window get "rk_get_win", "minimized-to-deskbar", 0, "the second minimize restores it")
+
+window close "rk_get_win"
+print "g0104 done"
+exit 0

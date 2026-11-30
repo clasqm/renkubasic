@@ -1701,3 +1701,61 @@ compatibility problems; the CLI suite is unchanged.
 
 Next slice: `view`'s `count`/`get` family where yab has one, and the rest of
 `window get`.
+
+## Round 21 on Haiku
+
+The Haiku run of `dadb444` built cleanly and passed everything: CLI 40 passed,
+0 failed, 2 skipped; GUI 20 passed, 0 failed, 0 skipped; `m0108` and `m0109`
+both passed. `m0108` printed `look: titled` and `workspace: all` after those
+buttons and no workspace error, so the window's feel was normal and
+`SetWorkspaces()` really was called. The screenshots from the same session show
+the no-border window with its buttons still in place, and the titled window
+with the second window drawn over it.
+
+## Round 22: `view get` and the rest of `window get`
+
+yab has no `view count`: its only view getter is `ViewGet()`, which is
+`view get "id", "option"` and returns a number. This round adds it with yab's
+options: `position-x` and `position-y` (the view's frame inside its window),
+`width` and `height` (counting both end pixels, as yab's `IntegerWidth()` does,
+so a view drawn from 10 to 110 is 101 wide), `exists` and `focused`.
+
+Two of those need a note. `exists` is settled before the view is looked up, so
+a name that is not a view answers false instead of being an error, which is
+exactly what yab does. `focused` is always false here: a view is drawn into an
+offscreen bitmap and blitted, so it is not a child of the window and can never
+take the keyboard focus; yab's plain views do not take it either unless they
+were made navigable.
+
+`window get` gained yab's two remaining ordinary options, `exists` (false for a
+name that is not open, settled before the lookup, as in yab) and
+`minimized-to-deskbar` (`IsMinimized()`). yab's third remaining option,
+`workspace`, is left out: its `WindowGet` answers it with `current_workspace()`,
+a screen-wide value whose definition is not in the yab sources here, and it does
+not report the window's own workspaces, so guessing at it would be worse than
+leaving it out.
+
+The grammar takes one new function production next to `window get`,
+`view get "id", "option"`. It carries `%prec tARGUMENT`, as the other two-string
+getters do: without it the rule adds a seventh shift/reduce conflict of the
+familiar kind (`view get "a", "b" + "c"` -- the second argument can be read as
+the left side of a string concatenation), and with it the grammar is back at
+exactly six under `%expect 6`.
+
+`tests/gui/g0104-view-get` is a new test that checks the numbers directly: a
+view from 10, 20 to 110, 70 answers 10, 20, 101 and 51, an open view and an open
+window exist, a missing view and a missing window do not, a drawn view is not
+focused, a window starts on screen, `minimize` reports itself through
+`minimized-to-deskbar`, and the second `minimize` brings it back.
+
+Checked here (Linux, no app_server): bison exits 0 under `%expect 6`, so the
+grammar is still at exactly six shift/reduce conflicts; `rk_yab.cpp` compiles
+against the Haiku headers, `BView::IsFocus()` and `BWindow::IsMinimized()`
+included; the C sources and the stub bridges build and link; `--check` accepts
+`g0104` and the earlier manual tests with no compatibility problems; the CLI
+suite still passes what Linux can run (35 passed, 0 failed, 7 skipped). The new
+test can only be run on Haiku, and its `minimized-to-deskbar` half needs a
+Deskbar.
+
+Next slice: yab's `pcworkspaces()` and its `workspace` window getter, or the
+next gap in the compatibility notes.

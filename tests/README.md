@@ -170,6 +170,7 @@ interpreter.
 | g0101-view-draw | every `draw` primitive, `draw get`, screenshot | `ColorDemo.yab`, `MessageWorld.yab` |
 | g0102-canvas-region | `canvas`, `region` | `GUI-World.yab` |
 | g0103-fonts | **new**: TrueType families and sizes change metrics | — |
+| g0104-view-get | **new**: `view get` positions/size/exists/focused, `window get` `exists` and `minimized-to-deskbar` | yab grammar |
 | g0110-buttons | button, checkbox, radio, `option set` | `ButtonWorld.yab`, `Checkbox.yab` |
 | g0111-text-controls | `text`, `texturl`, `textcontrol`, `textedit` | `EvenMoreControls.yab`, `AllInOne.yab` |
 | g0112-lists | `listbox`, `dropbox` add/get/count/remove/clear | `AllInOne.yab`, `GUI-World.yab` |

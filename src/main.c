@@ -1561,6 +1561,7 @@ static void initialize(void)
   fexplanation[fYABBFILESIZE] = "YABBFILESIZE";
   fexplanation[fYABWINDOWGET] = "YABWINDOWGET";
   fexplanation[fYABDRAWGET] = "YABDRAWGET";
+  fexplanation[fYABVIEWGET] = "YABVIEWGET";
   fexplanation[fYABDRAWGETTEXT] = "YABDRAWGETTEXT";
   fexplanation[fYABTEXTCONTROLGET] = "YABTEXTCONTROLGET";
   fexplanation[fYABTEXTEDITGET] = "YABTEXTEDITGET";
