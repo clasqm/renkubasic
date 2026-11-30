@@ -43,9 +43,13 @@ int rk_yab_window_open(double x1, double y1, double x2, double y2,
 int rk_yab_window_close(const char *id);
 /* Number of open windows, or 0 when none is open. */
 int rk_yab_window_count(void);
+/* yab's PCWorkspaces(): how many workspaces the Workspaces preference sets up.
+   Workspaces are screen-wide, so no window has to be open. */
+int rk_yab_workspace_count(void);
 /* Numeric window property: "width", "height", "position-x", "position-y",
    "frame-width", "frame-height", "minimum-width", "minimum-height",
-   "maximum-width", "maximum-height", "minimized-to-deskbar" or "exists".
+   "maximum-width", "maximum-height", "minimized-to-deskbar", "workspace"
+   (the screen's current workspace, 0-based as yab reports it) or "exists".
    `exists` answers 0 for a name that is not open; every other property
    returns 0 and sets the error for an unknown property or a missing window. */
 double rk_yab_window_get(const char *id, const char *property);

@@ -1544,6 +1544,7 @@ static void initialize(void)
   fexplanation[fGETBIT] = "GETBIT";
   fexplanation[fGETCHAR] = "GETCHAR";
   fexplanation[fYABNUMWINDOWS] = "YABNUMWINDOWS";
+  fexplanation[fYABWORKSPACECOUNT] = "YABWORKSPACECOUNT";
   fexplanation[fYABCLIPBOARDPASTE] = "YABCLIPBOARDPASTE";
   fexplanation[fYABMESSAGE] = "YABMESSAGE";
   fexplanation[fYABMOUSEMESSAGE] = "YABMOUSEMESSAGE";

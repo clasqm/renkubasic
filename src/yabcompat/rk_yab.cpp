@@ -2176,6 +2176,18 @@ int rk_yab_window_count(void) {
   return count;
 }
 
+int rk_yab_workspace_count(void) {
+  clear_error();
+  if (!rk_gui_ensure_app()) {
+    set_error(rk_gui_last_error());
+    if (!g_error[0]) {
+      set_error("pcworkspaces: the application is not running");
+    }
+    return 0;
+  }
+  return (int)count_workspaces();
+}
+
 double rk_yab_window_get(const char *id, const char *property) {
   clear_error();
   YabWindow *window = find_window(id);
@@ -2201,16 +2213,17 @@ double rk_yab_window_get(const char *id, const char *property) {
     return (double)window->height;
   }
   if (strcmp(property, "minimized-to-deskbar") == 0) {
-    /* Read under the same lock the other getters take: the state changes from
-       the window's own thread when the Deskbar or a message minimizes it. */
-    double result = 0.0;
-    if (window->window->LockWithTimeout(100000) == B_OK) {
-      result = window->window->IsMinimized() ? 1.0 : 0.0;
-      window->window->Unlock();
-    } else {
-      set_error("window get: the window did not respond");
-    }
-    return result;
+    /* No lock is needed and none is taken. IsMinimized() reads a flag the
+       window keeps for itself, which is why yab reads it the same way; the
+       g0104 fault that once looked like an unlocked read was a view's
+       IsFocus(), and the debug report named it. */
+    return window->window->IsMinimized() ? 1.0 : 0.0;
+  }
+  if (strcmp(property, "workspace") == 0) {
+    /* yab asks the screen rather than the window here: current_workspace()
+       counts from 0, even though `window set ... "workspace"` counts from 1.
+       Kept 0-based, because that is the number yab programs read. */
+    return (double)current_workspace();
   }
   if (strcmp(property, "position-x") == 0 || strcmp(property, "position-y") == 0 ||
       strcmp(property, "frame-width") == 0 ||

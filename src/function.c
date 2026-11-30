@@ -931,6 +931,11 @@ void function(struct command *cmd) /* performs a function */
     value = (double)rk_yab_window_count();
     result = stNUMBER;
     break;
+  case fYABWORKSPACECOUNT:
+    value = (double)rk_yab_workspace_count();
+    rk_yab_check();
+    result = stNUMBER;
+    break;
   case fYABBFILESIZE:
     value = rk_yab_file_size(a1->pointer);
     rk_yab_check();

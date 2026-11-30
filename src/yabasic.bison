@@ -183,6 +183,9 @@ void collect_missing_clauses(char *string, char exclude) {
 /* yab's audio family. `sound` and `mediasound` keep `play`, `stop` and `wait`
    as keywords after themselves only; `loudness` knows `set` and `get`. */
 %token tSOUND tMEDIASOUND tLOUDNESS tPLAY tSTOP
+/* yab's PCWorkspaces(): a zero-argument function it writes without
+   parentheses, so there is no `(` form to accept. */
+%token tPCWORKSPACES
 
 %token tSIN tASIN tCOS tACOS tTAN tATAN tEXP tLOG
 %token tSQRT tSQR tMYEOF tABS tSIG
@@ -771,6 +774,7 @@ function: tSIN '(' expression ')' {create_function(fSIN);}
   | tSOUND tPLAY string_expression ',' expression %prec tARGUMENT {create_function(fYABSOUNDPLAY);}
   | tMEDIASOUND tPLAY string_expression %prec tARGUMENT {create_function(fYABMEDIASOUNDPLAY);}
   | tLOUDNESS tGET {create_function(fYABLOUDNESSGET);}
+  | tPCWORKSPACES {create_function(fYABWORKSPACECOUNT);}
   /* The list family's numeric getters: item counts, the selected position
      (1-based, 0 when nothing is selected) and the colour components. */
   | tLISTBOX tCOUNT string_expression %prec tARGUMENT {create_function(fYABLISTBOXCOUNT);}

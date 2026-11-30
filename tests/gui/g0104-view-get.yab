@@ -73,6 +73,17 @@ back = window get "rk_get_win", "minimized-to-deskbar"
 print "window get minimized-to-deskbar (after two): ", back
 assert_eq(back, 0, "the second minimize restores it")
 
+// Workspaces belong to the screen, not to a window, so pcworkspaces and the
+// window's `workspace` getter answer from the same place. yab's getter counts
+// from 0 while `window set ... "workspace"` counts from 1, and the number here
+// is the 0-based one a yab program reads.
+spaces = pcworkspaces
+print "pcworkspaces: ", spaces
+assert_true(spaces >= 1, "the screen has at least one workspace")
+space = window get "rk_get_win", "workspace"
+print "window get workspace: ", space
+assert_true(space >= 0 and space < spaces, "the current workspace is on screen")
+
 window close "rk_get_win"
 print "g0104 done"
 exit 0

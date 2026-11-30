@@ -1814,3 +1814,37 @@ focus belongs to the window's focus view, which a bitmap's owner never has.
 without touching libbe -- exactly what yab reports for a child nobody focused.
 The rest of the run already read correctly: 10, 20, 101, 51 for the frame and 1
 and 0 for the two `exists`.
+
+## Round 23
+
+Two things came out of the g0104 chase that did not belong in the bridge. The
+`LockWithTimeout` around `minimized-to-deskbar` was added on the guess that the
+fault was an unlocked read of a flag the window's thread changes; the debug
+report put the fault in a view's `BView::IsFocus()` instead, and
+`IsMinimized()` reads a flag the window keeps for itself, which is how yab
+reads it too. The getter reads it straight again. The `!view->view` guard went
+when `focused` stopped asking libbe at all. What stays of that round in
+`rk_yab_view_get_number` is the comment, because a reader still has to know why
+the option does not call `IsFocus()`.
+
+The workspace calls are the next gap. yab's `pcworkspaces` is a zero-argument
+function written without parentheses; it answers `count_workspaces()`, the
+number of workspaces the Workspaces preference sets up, and no window has to be
+open. `window get "id", "workspace"` is yab's other workspace call: it ignores
+the window and returns `current_workspace()`, which counts from 0, while
+`window set ... "workspace"` counts from 1. Both numbers are passed through as
+yab reports them, because a program that worked under yab has to read the same
+numbers here.
+
+The grammar gained one keyword token and one numeric-function production, so
+`%expect 6` still holds. `g0104` prints both answers, asserts that the screen
+has at least one workspace and that the current one is among them, and uses
+`pcworkspaces` in an expression, which is how the keyword reaches the scanner.
+
+Checked here (Linux, no app_server): bison exits 0 with six shift/reduce
+conflicts; `rk_yab.cpp` compiles against the Haiku headers; every C source plus
+the stub bridges compiles and links; a small program prints `pcworkspaces: 4`
+and `window get workspace: 2` through the stub, which is what the stub answers;
+`--check` reports 0 possible problems for `g0104`; the CLI suite is unchanged at
+35 passed, 0 failed, 7 skipped (Haiku: 40/0/2). The new statements can only be
+confirmed on Haiku, where both numbers come from the real screen.
