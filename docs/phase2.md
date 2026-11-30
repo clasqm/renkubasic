@@ -1801,3 +1801,16 @@ the same `LockWithTimeout` the frame getters take, and `focused` reports an
 error instead of reading through a view that has no `BView`. The test also
 waits half a second after opening the window before minimizing it, which the
 manual test does implicitly by being clicked first.
+
+The filtered run answered it: `g0104` printed every value up to `view get exists
+(no such view): 0` and then faulted, and the report Haiku wrote put the fault at
+`BView::IsFocus() const + 0x13`, called from `rk_yab_view_get_number`. So
+`focused` was asking a real question of the wrong object. yab's view is a child
+view of a window, where `IsFocus()` is meaningful; a view here is a bitmap drawn
+into the display view, and libbe walks into its debugger when it is asked --
+focus belongs to the window's focus view, which a bitmap's owner never has.
+
+`focused` stays, because yab has it and programs ask it, and now answers false
+without touching libbe -- exactly what yab reports for a child nobody focused.
+The rest of the run already read correctly: 10, 20, 101, 51 for the frame and 1
+and 0 for the two `exists`.

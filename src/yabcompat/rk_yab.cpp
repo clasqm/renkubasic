@@ -2857,12 +2857,14 @@ double rk_yab_view_get_number(const char *id, const char *property) {
     return (double)(view->rect.Height() + 1.0f);
   }
   if (strcmp(property, "focused") == 0) {
-    if (!view->view) {
-      snprintf(g_error, sizeof(g_error),
-               "view get: '%s' has no BView to ask", id ? id : "");
-      return 0.0;
-    }
-    return view->view->IsFocus() ? 1.0 : 0.0;
+    /* yab asks the child view itself. A view here is a bitmap drawn into the
+       window's display view, and BView::IsFocus() on such a view enters
+       libbe's debugger and takes the program with it (a Haiku debug report
+       put the fault at BView::IsFocus() + 0x13, called from here): focus
+       belongs to the window's focus view, and a bitmap's owner never has
+       one. Only widgets and the display view can hold focus, so a drawn view
+       answers false -- which is what yab reports for a child nobody focused. */
+    return 0.0;
   }
   snprintf(g_error, sizeof(g_error), "view get: '%s' is not a view option",
            property);
