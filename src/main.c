@@ -1287,6 +1287,8 @@ static void initialize(void)
   cexplanation[cYABOPENWIN] = "YABOPENWIN";
   cexplanation[cYABCLOSEWIN] = "YABCLOSEWIN";
   cexplanation[cYABWINSET] = "YABWINSET";
+  cexplanation[cYABWINSETACTION] = "YABWINSETACTION";
+  cexplanation[cYABWINSETPAIR] = "YABWINSETPAIR";
   cexplanation[cYABWINCLEAR] = "YABWINCLEAR";
   cexplanation[cYABVIEW] = "YABVIEW";
   cexplanation[cYABVIEWREMOVE] = "YABVIEWREMOVE";
@@ -2033,6 +2035,8 @@ static void run_it()
       case cYABOPENWIN:
       case cYABCLOSEWIN:
       case cYABWINSET:
+      case cYABWINSETACTION:
+      case cYABWINSETPAIR:
       case cYABWINCLEAR:
       case cYABVIEW:
       case cYABVIEWREMOVE:

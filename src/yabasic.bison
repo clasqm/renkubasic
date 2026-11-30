@@ -349,7 +349,9 @@ statement:  /* empty */
    arguments in reading order, so the runtime handler pops them in reverse. */
   | tWINDOW tOPEN coordinates to coordinates ',' string_expression ',' string_expression {add_command(cYABOPENWIN);}
   | tWINDOW tCLOSE string_expression {add_command(cYABCLOSEWIN);}
+  | tWINDOW tSET string_expression ',' string_expression {add_command(cYABWINSETACTION);}
   | tWINDOW tSET string_expression ',' string_expression ',' string_expression {add_command(cYABWINSET);}
+  | tWINDOW tSET string_expression ',' string_expression ',' expression ',' expression {add_command(cYABWINSETPAIR);}
   | tWINDOW tCLEAR string_expression {add_command(cYABWINCLEAR);}
   | tVIEW coordinates to coordinates ',' string_expression ',' string_expression {add_command(cYABVIEW);}
   | tVIEW tREMOVE string_expression {add_command(cYABVIEWREMOVE);}

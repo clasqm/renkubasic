@@ -190,8 +190,10 @@ like `rk_gui_save_png()`.
   `height`, `position-x`, `position-y`, `frame-width` and `frame-height`;
   `window set` knows `title`, `flags` (`not-h-resizable`, `not-v-resizable`,
   `not-zoomable`, `not-closable`, `not-movable`, and their positive forms),
-  `look`, `feel` and `workspace`. Anything else is a runtime error naming the
-  property, not a silent no-op.
+  `look`, `feel` and `workspace`, the action-only form (`maximize`,
+  `minimize`, `activate`, `deactivate`, `disable-updates`, `enable-updates`)
+  and the pair form (`resizeto`, `moveto`, `minimumto`, `maximumto`). Anything
+  else is a runtime error naming the property, not a silent no-op.
 * **`draw` covers the primitives the GUI tests use.** There is no view removal
   yet.
 * **Bitmaps cover the forms the tests use.** `bitmap w, h, id`,
@@ -1595,3 +1597,56 @@ Next slice: the other `window set` arities yab has and this port does not
 `ResizeTo`/`MoveTo`/`MinimumTo`/`MaximumTo` pair form, and the
 `BGColor`/`HighColor`/`LowColor` colour form), and `view`'s `count`/`get`
 family where yab has one.
+
+## Round 20: the remaining `window set` arities
+
+yab's grammar has three `window set` arities, and they reach four different
+`WindowSet()` overloads: `window set "id", "option"` is
+the action-only `WindowSet(option, window)`, `window set "id", "option",
+"value"` is the property form of round 19, and `window set "id", "option",
+x, y` is `WindowSet(option, x, y, window)`. This round adds the first and the
+third. The grammar keeps its shape from yab -- the same three productions in the same order -- and still has exactly six shift/reduce conflicts: adding
+them needed no change to `%expect 6`.
+
+The action-only form sends `maximize` to `Zoom()`, `minimize` to
+`Minimize(!IsMinimized())` -- a toggle, as yab has it -- `activate` and
+`deactivate` to `Activate(true)` and `Activate(false)`, and
+`disable-updates`/`enable-updates` to `DisableUpdates()` and
+`EnableUpdates()`. `Zoom()` and `Activate()` are the messages the zoom box and
+the window frame would send, so a window maximized this way is the same
+maximized window.
+
+The pair form sends `resizeto` to `ResizeTo()` and `moveto` to `MoveTo()`,
+both in pixels. `minimumto` and `maximumto` read the limits with
+`GetSizeLimits()`, change only the axis they name and write them back with
+`SetSizeLimits()`, which is exactly yab's sequence, so setting a minimum does
+not undo an earlier maximum. A name that is not one of the four is a runtime
+error naming the option; yab does the same with `ErrorGen("Unknown option")`.
+
+The `BGColor`/`HighColor`/`LowColor` form is not a fourth `window set` arity:
+yab's grammar comments out `window set "id", "option", r, g, b` and sends
+`draw set "option", r, g, b, "name"` to the same `WindowSet()` overload. The
+view half of that was already here; this round adds yab's fallback, so a name
+that is not a view is looked up in the bitmap list and takes `highcolor` and
+`lowcolor` there (a bitmap has no background, and yab rejects `bgcolor` for
+it). Canvases need nothing extra, because in this port a canvas is a view.
+
+`tests/manual/m0109-window-set-arities` opens one window with buttons for the
+actions and the sizes, and for the three colours on a view and on a bitmap.
+The text it draws stays in the view while the view's background changes, so
+the colour form is visible as well as printed.
+
+Checked here (Linux, no app_server): bison exits 0 under `%expect 6`, so the
+grammar is still at exactly six shift/reduce conflicts; `rk_yab.cpp` compiles
+against the Haiku headers, `GetSizeLimits()`, `SetSizeLimits()`, `Zoom()`,
+`Minimize()` and `Activate()` included; the C sources and the stub bridges
+build and link; `--check` accepts `m0109` with no compatibility problems; the
+CLI suite is unchanged.
+
+What only the maintainer can check is everything the manual test lists: the
+zoom filling the screen, the resize and the move, the size limits holding, the
+minimize going to the Deskbar and coming back, the delayed drawing while
+updates are off, the dimmed frame for a second, the background and text
+colours, and the bitmap accepting a colour.
+
+Next slice: `view`'s `count`/`get` family where yab has one.

@@ -104,6 +104,22 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_window_set(id, property, value));
     break;
   }
+  case cYABWINSETACTION: {
+    char *option = take_string();
+    char *id = take_string();
+
+    expect(rk_yab_window_set_action(id, option));
+    break;
+  }
+  case cYABWINSETPAIR: {
+    double y = take_number();
+    double x = take_number();
+    char *option = take_string();
+    char *id = take_string();
+
+    expect(rk_yab_window_set_pair(id, option, x, y));
+    break;
+  }
   case cYABWINCLEAR: {
     char *id = take_string();
 

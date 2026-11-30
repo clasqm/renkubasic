@@ -49,6 +49,13 @@ int rk_yab_window_count(void);
 double rk_yab_window_get(const char *id, const char *property);
 /* Textual window properties: "title" and "flags". */
 int rk_yab_window_set(const char *id, const char *property, const char *value);
+/* `window set "id", "option"`: "maximize", "minimize", "activate",
+   "deactivate", "disable-updates" or "enable-updates". */
+int rk_yab_window_set_action(const char *id, const char *option);
+/* `window set "id", "option", x, y`: "resizeto", "moveto", "minimumto"
+   or "maximumto". */
+int rk_yab_window_set_pair(const char *id, const char *option, double x,
+                           double y);
 
 /* ---- views ------------------------------------------------------------ */
 

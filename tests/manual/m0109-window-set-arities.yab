@@ -1,0 +1,137 @@
+// RenkuBASIC manual test: the window set arities
+// Derived from: yab 1.8.3 YabInterface.cpp, the WindowSet() overloads and
+// yabasic.bison's `window set` productions.
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0109
+//
+// `window set` has three arities in yab's grammar:
+//   window set "id", "option"            an action, no value
+//   window set "id", "option", "value"   a property (m0108)
+//   window set "id", "option", x, y      a position or a size
+// The BGColor/HighColor/LowColor colour form is not a window set arity: yab's
+// grammar sends it to the same WindowSet code as `draw set`, so it is tested
+// that way here, on a view and on a bitmap.
+//
+// A human must confirm:
+//   * "Maximize" fills the screen with the window, as the zoom box does
+//   * "Resize" makes the window 610 by 400 pixels; "Move" puts its top-left
+//     corner at 300,300
+//   * After "Limits", the window cannot be dragged narrower than 500, shorter
+//     than 350, wider than 700 or taller than 450
+//   * "Minimize" sends the window to the Deskbar; clicking its Deskbar entry
+//     brings it back
+//   * "Freeze 2s" draws a line of text that only appears after two seconds,
+//     when updates are enabled again
+//   * "Dim 1s" dims the window's frame for a second, then it lights up again
+//   * "BG sky" turns the view light blue ("BG white" restores it), "Text red"
+//     turns the text in the view red, and "Bitmap red" prints "bitmap ok"
+//     instead of failing on the bitmap name
+//   * "Done" closes the window and the program prints "m0109 done", exit 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 760, 560, "rk_arity_win", "RenkuBASIC window set"
+layout "left, top", "rk_arity_win"
+
+view 10, 10 to 480, 230, "rk_arity_view", "rk_arity_win"
+draw set "bgcolor", 255, 255, 255, "rk_arity_view"
+draw set "highcolor", 0, 0, 0, "rk_arity_view"
+draw text 10, 20, "window set: actions, sizes, colours", "rk_arity_view"
+draw flush "rk_arity_view"
+
+bitmap 32, 32, "rk_arity_bitmap"
+
+button 10, 270 to 120, 300, "rk_act_max", "Maximize", "rk_arity_win"
+button 130, 270 to 240, 300, "rk_act_resize", "Resize", "rk_arity_win"
+button 250, 270 to 350, 300, "rk_act_move", "Move", "rk_arity_win"
+button 360, 270 to 470, 300, "rk_act_min", "Minimize", "rk_arity_win"
+
+button 10, 315 to 160, 345, "rk_act_limits", "Limits", "rk_arity_win"
+button 170, 315 to 280, 345, "rk_act_freeze", "Freeze 2s", "rk_arity_win"
+button 290, 315 to 390, 345, "rk_act_dim", "Dim 1s", "rk_arity_win"
+
+button 10, 360 to 120, 390, "rk_col_sky", "BG sky", "rk_arity_win"
+button 130, 360 to 240, 390, "rk_col_white", "BG white", "rk_arity_win"
+button 250, 360 to 360, 390, "rk_col_red", "Text red", "rk_arity_win"
+button 370, 360 to 480, 390, "rk_col_bitmap", "Bitmap red", "rk_arity_win"
+button 490, 360 to 600, 390, "rk_act_done", "Done", "rk_arity_win"
+
+print "press the buttons to try the window set forms, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [" + msg$ + "]"
+  endif
+  if msg$ = "rk_act_max|" then
+    window set "rk_arity_win", "maximize"
+    print "action: maximize"
+  endif
+  if msg$ = "rk_act_resize|" then
+    window set "rk_arity_win", "resizeto", 610, 400
+    print "size: resizeto 610,400"
+  endif
+  if msg$ = "rk_act_move|" then
+    window set "rk_arity_win", "moveto", 300, 300
+    print "position: moveto 300,300"
+  endif
+  if msg$ = "rk_act_min|" then
+    window set "rk_arity_win", "minimize"
+    print "action: minimize (click the Deskbar entry to restore)"
+  endif
+  if msg$ = "rk_act_limits|" then
+    window set "rk_arity_win", "minimumto", 500, 350
+    window set "rk_arity_win", "maximumto", 700, 450
+    print "limits: 500x350 to 700x450"
+  endif
+  if msg$ = "rk_act_freeze|" then
+    window set "rk_arity_win", "disable-updates"
+    draw text 10, 50, "drawn while updates were off", "rk_arity_view"
+    draw flush "rk_arity_view"
+    print "updates: disabled"
+    sleep 2
+    window set "rk_arity_win", "enable-updates"
+    draw flush "rk_arity_view"
+    print "updates: enabled"
+  endif
+  if msg$ = "rk_act_dim|" then
+    window set "rk_arity_win", "deactivate"
+    print "action: deactivate"
+    sleep 1
+    window set "rk_arity_win", "activate"
+    print "action: activate"
+  endif
+  if msg$ = "rk_col_sky|" then
+    draw set "bgcolor", 200, 230, 255, "rk_arity_view"
+    draw text 10, 20, "window set: actions, sizes, colours", "rk_arity_view"
+    draw flush "rk_arity_view"
+    print "colour: bgcolor sky"
+  endif
+  if msg$ = "rk_col_white|" then
+    draw set "bgcolor", 255, 255, 255, "rk_arity_view"
+    draw text 10, 20, "window set: actions, sizes, colours", "rk_arity_view"
+    draw flush "rk_arity_view"
+    print "colour: bgcolor white"
+  endif
+  if msg$ = "rk_col_red|" then
+    draw set "highcolor", 200, 0, 0, "rk_arity_view"
+    draw text 10, 80, "this text is red", "rk_arity_view"
+    draw flush "rk_arity_view"
+    print "colour: highcolor red"
+  endif
+  if msg$ = "rk_col_bitmap|" then
+    draw set "highcolor", 255, 0, 0, "rk_arity_bitmap"
+    print "colour: bitmap highcolor ok"
+  endif
+  if msg$ = "rk_act_done|" or msg$ = "rk_arity_win:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+bitmap remove "rk_arity_bitmap"
+window close "rk_arity_win"
+print "m0109 done"
+exit 0

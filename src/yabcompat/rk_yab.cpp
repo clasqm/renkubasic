@@ -2395,6 +2395,99 @@ int rk_yab_window_set(const char *id, const char *property, const char *value) {
   return 0;
 }
 
+/* The two-argument form, `window set "id", "option"`: yab's
+   WindowSet(option, window). These act on the window there and then, without
+   a value. yab sends all six without locking; the lock here is the same one
+   the property form takes, so a window that has just gone away is reported as
+   an error rather than left half-changed. */
+int rk_yab_window_set_action(const char *id, const char *option) {
+  clear_error();
+  YabWindow *window = find_window(id);
+  if (!window || !window->window) {
+    snprintf(g_error, sizeof(g_error), "window set: '%s' is not open",
+             id ? id : "");
+    return 0;
+  }
+  if (!option) {
+    set_error("window set: an option is needed");
+    return 0;
+  }
+  if (window->window->LockWithTimeout(100000) != B_OK) {
+    set_error("window set: the window did not respond");
+    return 0;
+  }
+  if (strcasecmp(option, "maximize") == 0) {
+    window->window->Zoom();
+  } else if (strcasecmp(option, "minimize") == 0) {
+    window->window->Minimize(!window->window->IsMinimized());
+  } else if (strcasecmp(option, "activate") == 0) {
+    window->window->Activate(true);
+  } else if (strcasecmp(option, "deactivate") == 0) {
+    window->window->Activate(false);
+  } else if (strcasecmp(option, "disable-updates") == 0) {
+    window->window->DisableUpdates();
+  } else if (strcasecmp(option, "enable-updates") == 0) {
+    window->window->EnableUpdates();
+  } else {
+    window->window->Unlock();
+    snprintf(g_error, sizeof(g_error),
+             "window set: '%s' is not a window action", option);
+    return 0;
+  }
+  window->window->Unlock();
+  return 1;
+}
+
+/* The pair form, `window set "id", "option", x, y`: yab's
+   WindowSet(option, x, y, window). "minimumto" and "maximumto" keep the
+   limits already set on the other axis, as yab does. */
+int rk_yab_window_set_pair(const char *id, const char *option, double x,
+                           double y) {
+  clear_error();
+  YabWindow *window = find_window(id);
+  if (!window || !window->window) {
+    snprintf(g_error, sizeof(g_error), "window set: '%s' is not open",
+             id ? id : "");
+    return 0;
+  }
+  if (!option) {
+    set_error("window set: an option is needed");
+    return 0;
+  }
+  if (window->window->LockWithTimeout(100000) != B_OK) {
+    set_error("window set: the window did not respond");
+    return 0;
+  }
+  if (strcasecmp(option, "resizeto") == 0) {
+    window->window->ResizeTo((float)x, (float)y);
+  } else if (strcasecmp(option, "moveto") == 0) {
+    window->window->MoveTo((float)x, (float)y);
+  } else if (strcasecmp(option, "minimumto") == 0) {
+    float min_width = 0.0f;
+    float max_width = 0.0f;
+    float min_height = 0.0f;
+    float max_height = 0.0f;
+    window->window->GetSizeLimits(&min_width, &max_width, &min_height,
+                                  &max_height);
+    window->window->SetSizeLimits((float)x, max_width, (float)y, max_height);
+  } else if (strcasecmp(option, "maximumto") == 0) {
+    float min_width = 0.0f;
+    float max_width = 0.0f;
+    float min_height = 0.0f;
+    float max_height = 0.0f;
+    window->window->GetSizeLimits(&min_width, &max_width, &min_height,
+                                  &max_height);
+    window->window->SetSizeLimits(min_width, (float)x, min_height, (float)y);
+  } else {
+    window->window->Unlock();
+    snprintf(g_error, sizeof(g_error),
+             "window set: '%s' is not a window position or size", option);
+    return 0;
+  }
+  window->window->Unlock();
+  return 1;
+}
+
 int rk_yab_view_open(double x1, double y1, double x2, double y2,
                      const char *id, const char *window_name) {
   clear_error();
@@ -2582,15 +2675,15 @@ int rk_yab_view_set_font(const char *spec, const char *view_name) {
   return 1;
 }
 
+/* Defined with the bitmaps below: 1 when the colour was applied, -1 when the
+   name is a bitmap that does not take that colour, 0 when there is no bitmap
+   of that name at all. */
+int bitmap_set_colour(const char *name, const char *property,
+                      rgb_color colour);
+
 int rk_yab_view_set_colour(const char *property, int r, int g, int b,
                            const char *view_name) {
   clear_error();
-  YabView *view = find_view(view_name);
-  if (!view) {
-    snprintf(g_error, sizeof(g_error), "draw set: view '%s' does not exist",
-             view_name ? view_name : "");
-    return 0;
-  }
   if (!property) {
     set_error("draw set: a property is needed");
     return 0;
@@ -2600,6 +2693,23 @@ int rk_yab_view_set_colour(const char *property, int r, int g, int b,
   colour.green = (uint8)g;
   colour.blue = (uint8)b;
   colour.alpha = 255;
+
+  YabView *view = find_view(view_name);
+  if (!view) {
+    /* yab colours a bitmap through this same command, after failing to find a
+       view of that name. A bitmap has no background, only its drawing
+       colours, so that is what it takes. */
+    int applied = bitmap_set_colour(view_name, property, colour);
+    if (applied > 0) {
+      return 1;
+    }
+    if (applied < 0) {
+      return 0;
+    }
+    snprintf(g_error, sizeof(g_error), "draw set: view '%s' does not exist",
+             view_name ? view_name : "");
+    return 0;
+  }
 
   if (strcmp(property, "bgcolor") == 0 || strcmp(property, "background") == 0) {
     view->background = colour;
@@ -6352,6 +6462,33 @@ YabBitmap *find_bitmap(const char *name) {
 
 /* A cleared B_RGBA32 bitmap with the child view yab's bitmaps have, so drawing
    into it and blitting from it both work. */
+int bitmap_set_colour(const char *name, const char *property,
+                      rgb_color colour) {
+  YabBitmap *bitmap = find_bitmap(name ? name : "");
+
+  if (!bitmap) {
+    return 0;
+  }
+  if (strcmp(property, "highcolor") != 0 && strcmp(property, "lowcolor") != 0) {
+    snprintf(g_error, sizeof(g_error),
+             "draw set: '%s' is not a bitmap colour", property);
+    return -1;
+  }
+  bitmap->bitmap->Lock();
+  BView *child = bitmap->bitmap->ChildAt(0);
+  if (child) {
+    child->SetDrawingMode(B_OP_COPY);
+    if (strcmp(property, "highcolor") == 0) {
+      child->SetHighColor(colour);
+    } else {
+      child->SetLowColor(colour);
+    }
+    child->Sync();
+  }
+  bitmap->bitmap->Unlock();
+  return 1;
+}
+
 BBitmap *create_bitmap(int width, int height, const char *name) {
   BRect frame(0.0f, 0.0f, (float)(width - 1), (float)(height - 1));
   BBitmap *bitmap = new BBitmap(frame, B_RGBA32, true);
