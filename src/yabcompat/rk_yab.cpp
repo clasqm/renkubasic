@@ -2201,7 +2201,16 @@ double rk_yab_window_get(const char *id, const char *property) {
     return (double)window->height;
   }
   if (strcmp(property, "minimized-to-deskbar") == 0) {
-    return window->window->IsMinimized() ? 1.0 : 0.0;
+    /* Read under the same lock the other getters take: the state changes from
+       the window's own thread when the Deskbar or a message minimizes it. */
+    double result = 0.0;
+    if (window->window->LockWithTimeout(100000) == B_OK) {
+      result = window->window->IsMinimized() ? 1.0 : 0.0;
+      window->window->Unlock();
+    } else {
+      set_error("window get: the window did not respond");
+    }
+    return result;
   }
   if (strcmp(property, "position-x") == 0 || strcmp(property, "position-y") == 0 ||
       strcmp(property, "frame-width") == 0 ||
@@ -2848,6 +2857,11 @@ double rk_yab_view_get_number(const char *id, const char *property) {
     return (double)(view->rect.Height() + 1.0f);
   }
   if (strcmp(property, "focused") == 0) {
+    if (!view->view) {
+      snprintf(g_error, sizeof(g_error),
+               "view get: '%s' has no BView to ask", id ? id : "");
+      return 0.0;
+    }
     return view->view->IsFocus() ? 1.0 : 0.0;
   }
   snprintf(g_error, sizeof(g_error), "view get: '%s' is not a view option",

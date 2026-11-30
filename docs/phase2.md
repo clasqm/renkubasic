@@ -1778,3 +1778,26 @@ not the look; after "Titled", the tab is back with the window's title on it;
 and after "All spaces" the window is still on the current workspace. The
 stacking and workspace halves still need the other window to be clicked and a
 second workspace to exist, so a single screenshot cannot confirm them.
+
+## Round 22 on Haiku
+
+`cd2ae97` built clean and passed CLI 40/0/2 and every manual test, m0108
+included -- three minutes of clicks stayed inside the new 900 s budget, and its
+log ends `flags: not-v-resizable`, `rk_set_done|`, `m0108 done`.
+
+`g0104-view-get` did not pass, and the way it failed is the useful part. It
+printed nothing at all, and the runner reports `timeout after 30s` -- but the
+team that was killed was 54872, and m0105 later found
+`renkubasic-54872-debug-30-11-2026-11-53-15.report` on the Desktop. A debug
+report is only written when a team faults, so `g0104` segfaults and the crash
+alert keeps it from exiting, which the runner sees as a timeout. Nothing in the
+test's stdout says where, because `assert_eq` only prints a failing value.
+
+So `g0104` now prints every getter's value as it reads it (`view get
+position-x: 10` and so on) and a `step:` line before and after each minimize.
+The next run stops on the exact statement. Two things in the bridge were
+tightened while looking: `minimized-to-deskbar` now reads `IsMinimized()` under
+the same `LockWithTimeout` the frame getters take, and `focused` reports an
+error instead of reading through a view that has no `BView`. The test also
+waits half a second after opening the window before minimizing it, which the
+manual test does implicitly by being clicked first.
