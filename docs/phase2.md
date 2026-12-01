@@ -2089,7 +2089,16 @@ translates into characters: a Control or Option combination arrives as a
 control character or an accent, or as `B_UNMAPPED_KEY_DOWN`, and none of those
 reach the lookup. So `"cs"` and `"oa"` never fire -- the same wall yab
 documents for the menu combinations "SO", "SC" and "SCO" -- while `"s"` is
-Cmd+S and `"ss"` is Cmd+Shift+S.
+Alt+S and `"ss"` is Shift+Alt+S, since the Command key is the Alt key on a
+Haiku PC keyboard.
+
+The level of key detection this version aims at is therefore yab's own: 7-bit
+ASCII characters, the function keys, and the named keys such as ESC and DEL,
+with Command (Alt) and Shift+Command reaching the menus and `shortcut`.
+Everything beyond that -- UTF-8 input, media keys, and the Control and Option
+combinations -- is out of scope for now. The place for it is a future `GETKEY$`
+keyword that reads `B_UNMAPPED_KEY_DOWN` and the keymap directly, rather than
+stretching `BWindow`'s shortcut list past what yab ever did.
 
 The tests are `tests/cli/c055-launch.yab` and one manual test each:
 `tests/manual/m0111-launch.yab` and `tests/manual/m0112-shortcut.yab`. The CLI
@@ -2133,8 +2142,8 @@ passes the modifiers through unchanged, so Haiku makes every shortcut a
 Command+key one, and only the subset of key presses that the keymap turns into
 characters can reach the shortcut lookup at all. Command is part of that
 subset; Control and Option are not. The registration is back to yab's, and
-`m0112` now asks for Cmd+S and Cmd+Shift+S, prints "both shortcuts fired" when
+`m0112` now asks for Alt+S and Shift+Alt+S, prints "both shortcuts fired" when
 they both arrive, and names the one that did not otherwise.
 
-Still to show on Haiku: that Cmd+S and Cmd+Shift+S print `save` and `save all`,
+Still to show on Haiku: that Alt+S and Shift+Alt+S print `save` and `save all`,
 and that a plain S, Ctrl+S and Option+S print nothing.
