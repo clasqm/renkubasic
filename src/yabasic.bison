@@ -184,6 +184,9 @@ void collect_missing_clauses(char *string, char exclude) {
 /* yab's message catalog switch: `localize`, `localize mime$` and
    `localize stop`. */
 %token tLOCALIZE
+/* yab's `launch path$` and `shortcut view$, key$, message$`. Both are plain
+   command words in yab's lexer, with no command word after them. */
+%token tLAUNCH tSHORTCUT
 /* yab's audio family. `sound` and `mediasound` keep `play`, `stop` and `wait`
    as keywords after themselves only; `loudness` knows `set` and `get`. */
 %token tSOUND tMEDIASOUND tLOUDNESS tPLAY tSTOP
@@ -390,6 +393,8 @@ statement:  /* empty */
   | tLOCALIZE {add_command(cYABLOCALIZE);}
   | tLOCALIZE string_expression {add_command(cYABLOCALIZEON);}
   | tLOCALIZE tSTOP {add_command(cYABLOCALIZESTOP);}
+  | tLAUNCH string_expression {add_command(cYABLAUNCH);}
+  | tSHORTCUT string_expression ',' string_expression ',' string_expression {add_command(cYABSHORTCUT);}
   | tSOUND tSTOP expression {add_command(cYABSOUNDSTOP);}
   | tSOUND tWAIT expression {add_command(cYABSOUNDWAIT);}
   | tMEDIASOUND tSTOP expression {add_command(cYABMEDIASOUNDSTOP);}

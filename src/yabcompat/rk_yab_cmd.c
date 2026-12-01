@@ -663,6 +663,23 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_localize(0));
     break;
   }
+  /* `launch path$`: yab reports nothing when the roster cannot open the
+     target, so this cannot fail either. */
+  case cYABLAUNCH: {
+    char *target = take_string();
+
+    expect(rk_yab_launch(target));
+    break;
+  }
+  /* `shortcut view$, key$, message$`. */
+  case cYABSHORTCUT: {
+    char *announce = take_string();
+    char *key = take_string();
+    char *view = take_string();
+
+    expect(rk_yab_shortcut(view, key, announce));
+    break;
+  }
   case cYABTABVIEW: {
     char *view = take_string();
     char *side = take_string();

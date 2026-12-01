@@ -64,6 +64,7 @@
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <RadioButton.h>
+#include <Roster.h>
 #include <ScrollBar.h>
 #include <ScrollView.h>
 #include <SeparatorItem.h>
@@ -1253,6 +1254,10 @@ void yab_dispatch_message(BWindow *window, BMessage *message) {
   }
 }
 
+/* yab's YABSHORTCUT: a `shortcut` key was pressed. The message carries only
+   the text the program gave, which goes into `message$` as it is. */
+const uint32 kYabShortcutMessage = 'rksc';
+
 class YabWindowClass : public BWindow {
 public:
   YabWindowClass(BRect frame, const char *title)
@@ -1272,6 +1277,10 @@ public:
   }
 
   void MessageReceived(BMessage *message) {
+    if (message->what == kYabShortcutMessage) {
+      record_shortcut(message);
+      return;
+    }
     if (yab_handles_message(message)) {
       yab_dispatch_message(this, message);
       return;
@@ -1288,6 +1297,18 @@ private:
     }
     entry->messages += entry->name;
     entry->messages += event;
+  }
+
+  /* Unlike the widget events, a shortcut's text is added without the window
+     name in front: yab's YabWindow appends the message alone. */
+  void record_shortcut(BMessage *message) {
+    const char *text = NULL;
+    YabWindow *entry = window_entry_of(this);
+
+    if (entry && message->FindString("shortcut", &text) == B_OK && text) {
+      entry->messages += text;
+      entry->messages += "|";
+    }
   }
 };
 
@@ -7406,6 +7427,98 @@ const char *rk_yab_keyboard_message(const char *view_name) {
   }
   view->window->window->Unlock();
   return result.c_str();
+}
+
+/* ---- launching and keyboard shortcuts ---------------------------------- */
+
+/* `launch path$`: yab's `YabInterface::Launch()`. A directory is handed to
+   Tracker as a `B_REFS_RECEIVED` message, anything else goes to the roster,
+   and when the roster cannot open it the string is retried as a URL through
+   the HTML handler. None of the three failures is reported: yab throws no
+   error here, so a target nothing can open simply does nothing. */
+int rk_yab_launch(const char *target) {
+  clear_error();
+  if (!target || !*target) {
+    return 1;
+  }
+  /* The roster answers the launching application on its port, so the same
+     BApplication the windows use has to be running first. yab always has one
+     by the time a program runs. */
+  if (!rk_gui_ensure_app()) {
+    return 1;
+  }
+  BEntry entry(target);
+  entry_ref ref;
+  if (entry.InitCheck() == B_OK && entry.GetRef(&ref) == B_OK) {
+    if (entry.IsDirectory()) {
+      BMessage message(B_REFS_RECEIVED);
+      message.AddRef("refs", &ref);
+      BMessenger("application/x-vnd.Be-TRAK").SendMessage(&message);
+      return 1;
+    }
+    if (be_roster->Launch(&ref) == B_OK) {
+      return 1;
+    }
+  }
+  if (strstr(target, "http://") || strstr(target, "https://") ||
+      strstr(target, "file://") || strstr(target, "www.")) {
+    char *link = (char *)target;
+    be_roster->Launch("text/html", 1, &link);
+  }
+  return 1;
+}
+
+/* `shortcut view$, key$, message$`: yab's `YabInterface::ShortCut()`. A key
+   string longer than one character is modifier letters followed by the key,
+   and the last character is always the key; `s`, `c` and `o` add shift,
+   control and option, and yab does not care in which order they are written.
+   The shortcut is added to the window that holds the view, and pressing it
+   puts the message string into `message$` on its own. */
+int rk_yab_shortcut(const char *view_name, const char *key,
+                    const char *text) {
+  clear_error();
+  YabView *view = find_view(view_name);
+  if (!view || !view->window || !view->window->window) {
+    snprintf(g_error, sizeof(g_error), "shortcut: '%s' is not a view",
+             view_name ? view_name : "");
+    return 0;
+  }
+  if (!key || !*key) {
+    set_error("shortcut: the key is empty");
+    return 0;
+  }
+  size_t length = strlen(key);
+  uint32 modifiers = 0;
+  for (size_t i = 0; i + 1 < length; i++) {
+    switch (key[i]) {
+    case 's':
+    case 'S':
+      modifiers |= B_SHIFT_KEY;
+      break;
+    case 'c':
+    case 'C':
+      modifiers |= B_CONTROL_KEY;
+      break;
+    case 'o':
+    case 'O':
+      modifiers |= B_OPTION_KEY;
+      break;
+    default:
+      break;
+    }
+  }
+  BWindow *window = view->window->window;
+  if (window->LockWithTimeout(100000) != B_OK) {
+    set_error("shortcut: the window did not respond");
+    return 0;
+  }
+  BMessage *message = new BMessage(kYabShortcutMessage);
+  message->AddString("shortcut", text ? text : "");
+  /* yab ignores the result of AddShortcut(), and a key the window already
+     uses is no reason to stop the program. */
+  window->AddShortcut(key[length - 1], modifiers, message);
+  window->Unlock();
+  return 1;
 }
 
 } // extern "C"

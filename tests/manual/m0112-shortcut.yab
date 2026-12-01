@@ -1,0 +1,63 @@
+// RenkuBASIC manual test: shortcut
+// Derived from: yab 1.8.3 yabasic.bison (tSHORTCUT), YabInterface.cpp
+//               YabInterface::ShortCut() and YabWindow.cpp (YABSHORTCUT).
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0112
+//
+// `shortcut view$, key$, message$` gives the window that holds the view a
+// keyboard shortcut. `key$` is either one character or the modifier letters
+// `s` (shift), `c` (control) and `o` (option) followed by the key, so the last
+// character is always the key itself: "cs" is control-S, "css" is
+// control-shift-S, "oa" is option-A. When the key is pressed, yab appends the
+// message string to `message$` as it is, with no window or view name in front
+// -- unlike the widget events, which are prefixed with the widget's name.
+//
+// A human must confirm:
+//   * Ctrl+S prints `message: [save|]`
+//   * Ctrl+Shift+S prints `message: [save all|]`
+//   * Option+A prints `message: [option a|]`
+//   * Q (no modifier) prints `message: [plain q|]`
+//   * the shortcut works while the pointer is anywhere in the window, and the
+//     letters alone never reach the view as typed text
+//   * "Done" closes the window and the program prints "m0112 done", exit 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 610, 380, "rk_sc_win", "RenkuBASIC shortcut"
+layout "left, top", "rk_sc_win"
+
+view 10, 10 to 449, 119, "rk_sc_view", "rk_sc_win"
+draw set "bgcolor", 235, 235, 235, "rk_sc_view"
+draw text 10, 10, "Ctrl+S     -> save", "rk_sc_view"
+draw text 10, 40, "Ctrl+Shift+S -> save all", "rk_sc_view"
+draw text 10, 70, "Option+A   -> option a", "rk_sc_view"
+draw text 10, 100, "Q          -> plain q", "rk_sc_view"
+draw flush "rk_sc_view"
+
+// The last character of each key string is the key; the letters before it are
+// the modifiers, in any order, as yab reads them.
+shortcut "rk_sc_view", "cs", "save"
+shortcut "rk_sc_view", "css", "save all"
+shortcut "rk_sc_view", "oa", "option a"
+shortcut "rk_sc_view", "q", "plain q"
+
+button 10, 170 to 200, 200, "rk_sc_done", "Done", "rk_sc_win"
+
+print "press Ctrl+S, Ctrl+Shift+S, Option+A and Q, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [", msg$, "]"
+    if instr(msg$, "rk_sc_done|") > 0 or instr(msg$, "rk_sc_win:_QuitRequested|") > 0 then
+      running = false
+    endif
+  endif
+  sleep 0.05
+wend
+
+window close "rk_sc_win"
+print "m0112 done"
+exit 0

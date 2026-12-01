@@ -2023,3 +2023,81 @@ the CLI suite is unchanged at 35 passed, 0 failed, 9 skipped (the two new tests
 need `peek$("os")` to say Haiku, so the local stub skips them; run by hand
 against the stub they exit 0). Only Haiku can show that `BCatalog` loads a real
 catalog, and only a machine with one installed can show a translation.
+
+## Round 26 on Haiku
+
+The maintainer built `6ead2d1` with `mkdir build && cd build && cmake .. && make`.
+All fourteen objects and the link succeeded, so the rewritten `localize` code in
+`rk_yab.cpp` and the `BCatalog` include compile against the real Haiku headers,
+not only against the header copies used here. The grammar link step reported its
+six shift/reduce conflicts, as expected.
+
+* CLI suite: 42 passed, 0 failed, 2 skipped (`c097-ffi` needs ffi,
+  `c096-tty-at-colour.sh` needs a pty). The two new tests, `c053-str-replace`
+  and `c054-localize`, pass on Haiku, where the runner stops skipping them.
+* GUI suite: 22 passed, 0 failed, 0 skipped.
+* Manual tests: `m0100` through `m0110` each passed in turn, with their stdout
+  and stderr showing the expected messages — the popup and file panels opened,
+  the widget messages arrived in yab's format, both audio files played, the
+  mouse and keyboard lines appeared, the drop zone reported the dropped path,
+  the view and window clears emptied what they should, the three scales
+  enlarged later text, the window properties and the set arities changed the
+  window as printed, and `draw image` showed the picture in both views.
+
+Still unproven there, and only provable with a catalog installed: that
+`localize mime$` loads a catalog and that `translate$()` returns a translation
+rather than the key. The Haiku run shows the code path executes without error;
+it does not show a translated string.
+
+## Round 27: `launch` and `shortcut`
+
+Two more commands a yab program could write and this port rejected: `launch`
+and `shortcut`. Both now parse and run, and the grammar still has exactly its
+six shift/reduce conflicts, in the same five states.
+
+**`launch path$`** is yab's `YabInterface::Launch()`. A path that is a
+directory is handed to Tracker as a `B_REFS_RECEIVED` message rather than being
+started by the roster; anything else goes to `be_roster->Launch(&ref)`; and
+when the roster cannot open the target, a string containing `http://`,
+`https://`, `file://` or `www.` is retried through the `text/html` handler.
+yab reports no error from any of the three paths, and neither does this port:
+a target that nothing can open is silently ignored, which is also why the
+command always returns success. The roster answers on the launching
+application's port, so `launch` starts the shared `BApplication` first if the
+program has not opened a window yet, the same way `alert` and the clipboard do.
+
+**`shortcut view$, key$, message$`** is yab's `ShortCut()`. `key$` is either one
+character or the modifier letters `s`, `c` and `o` followed by the key, in any
+order, and the last character is always the key itself — so `"cs"` is
+control-S and `"css"` is control-shift-S. The shortcut is added to the window
+that holds the view, and pressing it puts `message$` into the `message$` stream
+with no window or view name in front of it. That last detail is yab's: every
+widget event is prefixed with its widget name, but a shortcut's text arrives on
+its own, and a program that watches for `"save|"` keeps working here.
+
+Two pieces of yab behaviour are kept deliberately. An unknown key string is not
+checked against the keyboard layout, exactly as in yab, so a key Haiku cannot
+type simply never fires. And `AddShortcut()`'s result is ignored: a key already
+used by the window is no reason to stop the program, which is what yab does.
+
+The tests are `tests/cli/c055-launch.yab` and one manual test each:
+`tests/manual/m0111-launch.yab` and `tests/manual/m0112-shortcut.yab`. The CLI
+test pins that `launch` parses with a literal, a variable and a computed path,
+inside a loop and in the parenthesised `launch("...")` spelling, and that a
+target nothing can open is not a runtime error. `m0111` shows the two cases
+that do work — Tracker on the home folder, a text file in its handler — and
+that a missing path stays silent. `m0112` gives a window four shortcuts and
+asks a person to press them, because only a real key press can prove that the
+modifier letters were read the way yab reads them.
+
+Checked here (Linux, no app_server): bison regenerated with exit 0 and six
+shift/reduce conflicts (one state with two), flex regenerated, the checked-in
+`src/bison.c`, `src/bison.h` and `src/flex.c` rebuilt, `rk_yab.cpp`
+syntax-checked against the Haiku headers, the local stub remade with the two
+new bridge functions stubbed out, `c055-launch.yab` exits 0 under the stub and
+reports 0 possible compatibility problems under `--check`, and the CLI suite is
+35 passed, 0 failed, 10 skipped (the new test needs `peek$("os")` to say Haiku,
+so the stub skips it). Both manual tests pass `--check` apart from yabasic's
+standing `instr()` version warning, which `g0121` also produces. Only Haiku can
+show that Tracker opens, that a file reaches its preferred application, and
+that a shortcut fires.

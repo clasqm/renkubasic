@@ -1351,6 +1351,8 @@ static void initialize(void)
   cexplanation[cYABLOCALIZE] = "YABLOCALIZE";
   cexplanation[cYABLOCALIZEON] = "YABLOCALIZEON";
   cexplanation[cYABLOCALIZESTOP] = "YABLOCALIZESTOP";
+  cexplanation[cYABLAUNCH] = "YABLAUNCH";
+  cexplanation[cYABSHORTCUT] = "YABSHORTCUT";
   cexplanation[cYABSOUNDSTOP] = "YABSOUNDSTOP";
   cexplanation[cYABSOUNDWAIT] = "YABSOUNDWAIT";
   cexplanation[cYABMEDIASOUNDSTOP] = "YABMEDIASOUNDSTOP";
@@ -2103,6 +2105,8 @@ static void run_it()
       case cYABLOCALIZE:
       case cYABLOCALIZEON:
       case cYABLOCALIZESTOP:
+      case cYABLAUNCH:
+      case cYABSHORTCUT:
       case cYABSOUNDSTOP:
       case cYABSOUNDWAIT:
       case cYABMEDIASOUNDSTOP:

@@ -382,6 +382,21 @@ double rk_yab_attribute_getnum(const char *name, const char *file);
 int rk_yab_localize(int on);
 int rk_yab_localize_catalog(const char *signature);
 
+/* `launch path$`: yab's Launch(). A directory opens in Tracker through
+   B_REFS_RECEIVED, a file opens with its preferred application, and when the
+   roster cannot open the target a string that looks like a URL is tried
+   through the HTML handler. yab reports no error from this command, so a path
+   nothing can open is silently ignored; the call always returns 1. */
+int rk_yab_launch(const char *target);
+
+/* `shortcut view$, key$, message$`: a keyboard shortcut on the window that
+   holds the view. `key$` is one character, or the modifier letters `s`, `c`
+   and `o` followed by the key; the last character is always the key itself.
+   Pressing the shortcut adds `message$` to the `message$` stream with no
+   window or view name in front, as in yab. Returns 1 on success, 0 with the
+   reason in rk_yab_last_error(). */
+int rk_yab_shortcut(const char *view, const char *key, const char *message);
+
 /* `translate$(...)` and `menu translate$(...)`: the key looked up in the loaded
    catalog, or the key itself when there is none. */
 const char *rk_yab_translate(const char *text);

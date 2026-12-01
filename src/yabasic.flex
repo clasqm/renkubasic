@@ -231,6 +231,10 @@ ALERT return tALERT;
      that `stop` is read as a command word; a quoted signature after it falls
      back to a normal string, and the end of the line ends the command. */
 LOCALIZE {BEGIN(YABKEY);return tLOCALIZE;}
+  /* `launch` and `shortcut` are commands wherever they appear, as in yab:
+     neither one takes a command word after it, so they stay in INITIAL. */
+LAUNCH return tLAUNCH;
+SHORTCUT return tSHORTCUT;
 SOUND {BEGIN(YABKEY);return tSOUND;}
 MEDIASOUND {BEGIN(YABKEY);return tMEDIASOUND;}
 LOUDNESS {BEGIN(YABKEY);return tLOUDNESS;}

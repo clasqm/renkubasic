@@ -1,0 +1,35 @@
+// RenkuBASIC CLI test: launch
+// Derived from: yab 1.8.3 yabasic.bison (tLAUNCH) and YabInterface.cpp,
+//               YabInterface::Launch().
+//
+// `launch path$` hands a path or a URL to the roster. yab reports no error
+// from it, whatever happens: a directory goes to Tracker, a file goes to its
+// preferred application, and a target nothing can open is silently ignored.
+// RenkuBASIC keeps that silence, so what this test pins is that the command
+// parses in every form a program writes it in and that a missing target is not
+// a runtime error. The real opening of a folder and of a file is shown by
+// tests/manual/m0111-launch.yab, which a person has to look at.
+//
+// @requires: renkubasic
+
+import harness
+
+// A literal, an empty target, a variable and a computed path: all four are
+// accepted and none of them can fail.
+launch "/no/such/renkubasic-launch-target"
+launch ""
+target$ = "/no/such/renkubasic-launch-target"
+launch target$
+launch "/no/such/" + "renkubasic-launch-target"
+
+// A command fits where any command fits.
+for i = 1 to 2
+  launch "/no/such/renkubasic-launch-" + str$(i)
+next i
+
+// yab also accepts the parenthesised spelling; `launch("...")` is a call-like
+// form of the same statement.
+launch("/no/such/renkubasic-launch-target")
+
+print "c055 done"
+exit 0

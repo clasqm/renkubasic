@@ -1,0 +1,73 @@
+// RenkuBASIC manual test: launch
+// Derived from: yab 1.8.3 YabInterface.cpp, YabInterface::Launch().
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0111
+//
+// `launch path$` is the command that starts other programs. A directory is
+// handed to Tracker as a B_REFS_RECEIVED message, a file goes to the roster,
+// which opens it with the application that claims its type, and a target that
+// nothing can open is silently ignored -- yab throws no error there and so
+// neither does this. tests/cli/c055-launch.yab already pins the silent
+// failures; this program shows the two successful cases.
+//
+// A human must confirm:
+//   * "Open /boot/home" brings up a Tracker window on the home folder
+//   * "Open a text file" opens rk-launch-demo.txt in StyledEdit (or whatever
+//     the machine's text/plain handler is) with the one line it contains
+//   * "A path that is not there" changes nothing at all: no alert, no error,
+//     and the program keeps running
+//   * "Done" closes the window and the program prints "m0111 done", exit 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 610, 380, "rk_launch_win", "RenkuBASIC launch"
+layout "left, top", "rk_launch_win"
+
+view 10, 10 to 449, 119, "rk_launch_view", "rk_launch_win"
+draw set "bgcolor", 235, 235, 235, "rk_launch_view"
+draw text 10, 10, "press a button", "rk_launch_view"
+draw text 10, 40, "a directory goes to Tracker, a file to its application", "rk_launch_view"
+draw text 10, 70, "a missing path does nothing at all", "rk_launch_view"
+draw flush "rk_launch_view"
+
+// The file the second button opens. It sits next to the program's working
+// directory, which is where the runner started it.
+demo$ = peek$("directory") + "/rk-launch-demo.txt"
+open demo$ for writing as #1
+print #1 "RenkuBASIC launch test"
+close #1
+print "the text file is ", demo$
+
+button 10, 130 to 200, 160, "rk_launch_home", "Open /boot/home", "rk_launch_win"
+button 210, 130 to 400, 160, "rk_launch_text", "Open a text file", "rk_launch_win"
+button 10, 170 to 200, 200, "rk_launch_missing", "A path that is not there", "rk_launch_win"
+button 210, 170 to 400, 200, "rk_launch_done", "Done", "rk_launch_win"
+
+print "press Open /boot/home, then Open a text file, then the missing path, then Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [", msg$, "]"
+    if instr(msg$, "rk_launch_home|") > 0 then
+      launch "/boot/home"
+    endif
+    if instr(msg$, "rk_launch_text|") > 0 then
+      launch demo$
+    endif
+    if instr(msg$, "rk_launch_missing|") > 0 then
+      launch "/no/such/renkubasic-launch-target"
+      print "the missing path was ignored"
+    endif
+    if instr(msg$, "rk_launch_done|") > 0 or instr(msg$, "rk_launch_win:_QuitRequested|") > 0 then
+      running = false
+    endif
+  endif
+  sleep 0.05
+wend
+
+window close "rk_launch_win"
+print "m0111 done"
+exit 0
