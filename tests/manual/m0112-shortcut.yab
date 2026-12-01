@@ -15,8 +15,9 @@
 // Only Command presses can fire, and that is yab's own behaviour. yab hands
 // the modifier letters to BWindow::AddShortcut() unchanged and Haiku completes
 // them with B_COMMAND_KEY, so a shortcut is a menu-style Command+key shortcut
-// (the Command key is whichever key the Keymap preference maps to Command,
-// Alt on a stock Haiku keymap);
+// (the Command key is whichever key the Keymap preference maps to Command:
+// Alt on a stock Haiku keymap, Ctrl with the Windows/Linux compatibility
+// setting, and never a key this test should name);
 // yab's documentation calls it "comparable to the shortcuts used in menus" and
 // notes that command -X, -C, -V, -A, -W and -Q are not available. Haiku also
 // looks shortcuts up only for the subset of key presses the keymap turns into

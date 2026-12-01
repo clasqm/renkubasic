@@ -2090,7 +2090,12 @@ control character or an accent, or as `B_UNMAPPED_KEY_DOWN`, and none of those
 reach the lookup. So `"cs"` and `"oa"` never fire -- the same wall yab
 documents for the menu combinations "SO", "SC" and "SCO" -- while `"s"` is
 Command+S and `"ss"` is Shift+Command+S, where Command is whichever key the
-active keymap maps to it -- Alt on a stock Haiku keymap.
+active keymap maps to it -- Alt on a stock Haiku keymap, and the Windows/Linux
+compatibility setting in the Keymap preference moves it onto Ctrl. Terminal
+even goes further and maps Ctrl+C to Alt+C inside its own window. None of that
+touches this port: `shortcut` and the menus ask for `B_COMMAND_KEY`, and the
+keymap decides which physical key carries it, which is why the manual test and
+these notes never name one.
 
 The level of key detection this version aims at is therefore yab's own: 7-bit
 ASCII characters, the function keys, and the named keys such as ESC and DEL,
