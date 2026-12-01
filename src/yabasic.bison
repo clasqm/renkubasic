@@ -198,7 +198,7 @@ void collect_missing_clauses(char *string, char exclude) {
 %token tSQRT tSQR tMYEOF tABS tSIG
 %token tINT tCEIL tFLOOR tFRAC tROUND tMOD tRAN tVAL tLEFT tRIGHT tMID tLEN tMIN tMAX
 %token tSTR tINKEY tCHR tASC tHEX tDEC tBIN tUPPER tLOWER tMOUSEX tMOUSEY tMOUSEB tMOUSEMOD
-%token tMOUSE tKEYBOARD
+%token tMOUSE tKEYBOARD tISMOUSEIN tISCOMPUTERON
 %token tTRIM tLTRIM tRTRIM tSTRING2 tREPLACE tSTR_REPLACE tINSTR tRINSTR tCHOMP
 %token tSYSTEM tSYSTEM2 tPEEK tPEEK2 tPOKE tFRNFN_CALL tFRNFN_CALL2 tFRNFN_SIZE
 %token tFRNBF_ALLOC tFRNBF_FREE tFRNBF_SIZE tFRNBF_DUMP tFRNBF_SET tFRNBF_GET tFRNBF_GET2
@@ -791,6 +791,12 @@ function: tSIN '(' expression ')' {create_function(fSIN);}
   | tMEDIASOUND tPLAY string_expression %prec tARGUMENT {create_function(fYABMEDIASOUNDPLAY);}
   | tLOUDNESS tGET {create_function(fYABLOUDNESSGET);}
   | tPCWORKSPACES {create_function(fYABWORKSPACECOUNT);}
+  /* yab writes `ismousein view$` without parentheses, so the parenthesised
+     spelling is the view expression in parentheses. `iscomputeron` takes
+     nothing at all. Both are numbers, so they live here and not with the
+     string getters. */
+  | tISMOUSEIN string_expression %prec tARGUMENT {create_function(fYABISMOUSEIN);}
+  | tISCOMPUTERON {create_function(fYABISCOMPUTERON);}
   /* The list family's numeric getters: item counts, the selected position
      (1-based, 0 when nothing is selected) and the colour components. */
   | tLISTBOX tCOUNT string_expression %prec tARGUMENT {create_function(fYABLISTBOXCOUNT);}

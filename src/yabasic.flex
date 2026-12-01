@@ -419,6 +419,8 @@ EOF return tMYEOF;
 "MOUSEBUTTON" return tMOUSEB;
 "MOUSEMOD" return tMOUSEMOD;
 "MOUSEMODIFIER" return tMOUSEMOD;
+"ISMOUSEIN" return tISMOUSEIN;
+"ISCOMPUTERON" return tISCOMPUTERON;
 "CHR$" return tCHR;
 ASC return tASC;
 "HEX$" return tHEX;

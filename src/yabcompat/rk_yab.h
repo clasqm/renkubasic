@@ -410,6 +410,17 @@ const char *rk_yab_message(void);
    The state belongs to the view, so it is the last position seen inside it. */
 const char *rk_yab_mouse_message(const char *view);
 
+/* `ismousein view$`: 1 while the mouse is over that view and 0 once it has
+   left, as yab's YabInterface::IsMouseIn() reports it. yab's view starts out
+   "not in": only a mouse message changes the state, so a view the pointer has
+   not visited yet answers 0. Returns 0 with the reason in rk_yab_last_error()
+   when the name is not a view. */
+int rk_yab_is_mouse_in(const char *view);
+
+/* `iscomputeron`: Haiku's is_computer_on(), which is 1 whenever the program is
+   running and can ask. yab returns it unchanged. */
+int rk_yab_is_computer_on(void);
+
 /* `keyboard message$(view$)`: the key that is down while that view has the
    keyboard -- yab's modifier and key names, an ordinary key standing for
    itself -- and "" once it is released or when the view has no keyboard. */

@@ -2158,4 +2158,50 @@ The transcript of that run still shows the old prompt line, "press Cmd+S", so
 it was built from `6723492`; `rk_yab.cpp` has not changed since, and the only
 later edits are the wording of the test and of these notes. The test now leaves
 the key unnamed, since Command is set in the Keymap preference and is not
-necessarily the key labelled Alt on a given machine.
+necessarily the key labelled Alt on a given machine. The Alt-labelled build of
+`5668d2c` ran the same test and fired both shortcuts again, which is the same
+result: the interpreter asks for `B_COMMAND_KEY` and the keymap decides which
+key that is.
+
+## Round 28: `ismousein` and `iscomputeron`
+
+Two more yab commands, both values rather than statements: `ismousein view$` and
+`iscomputeron`. The grammar still has its six shift/reduce conflicts, in the
+same five states.
+
+**`ismousein view$`** is yab's `YabInterface::IsMouseIn()`, which returns one
+minus `YabView::mouseMovedInfo`. A yab view starts at "not in" and only a mouse
+message changes the flag, so a view the pointer has not visited answers 0 even
+when the pointer is already resting on it; it answers 1 while the pointer is
+over it, and goes back to 0 when the pointer leaves it or leaves the window.
+yab's windows in this port draw into one display view and find their yab views
+by rectangle, so the same state is worked out from the point of each mouse
+message: the view under the pointer is "in" and every other view of that window
+is "out", and `B_EXITED_VIEW` or `B_OUTSIDE_VIEW` clears them all.
+
+**`iscomputeron`** is Haiku's `is_computer_on()`, returned unchanged as yab does
+it. A running program can only ever see 1.
+
+Both are numbers, so both productions sit in the numeric `function` list and not
+with the string getters. Their `fYAB...` names also have to go into the right
+group of `enum functions` in `src/yabasic.h`: that enum is ordered by argument
+count between `fZEROARGS` and `fONEARGS`, and `function.c` pops one argument
+from every type greater than `fZEROARGS`. `iscomputeron` belongs before
+`fZEROARGS` and `ismousein` after it. Putting `iscomputeron` in the one-argument
+group was the first mistake here, and the new CLI test caught it at once: the
+interpreter popped an argument that did not exist and stopped with "expected a
+string or a number but found the root of the stack".
+
+The tests are `tests/cli/c056-iscomputeron.yab`, which pins the value and that
+the bare word is an ordinary number, and `tests/manual/m0113-mouse-in.yab`,
+which prints `before: 0`, then `inside: 1` when a button inside the view is
+pressed with the pointer over it, then `outside: 0` when Done is pressed with
+the pointer off the view.
+
+Checked here (Linux, no app_server): bison exit 0 with six shift/reduce
+conflicts in five states, flex regenerated, `rk_yab.cpp` syntax-checked against
+the Haiku headers, the stub rebuilt with the two new bridge functions, `c056`
+exits 0 under the stub and reports no possible compatibility problems under
+`--check`, `m0113` parses under `--check` apart from the standing `instr()`
+warnings, and the CLI suite is 36 passed, 0 failed, 10 skipped. Only Haiku can
+show that the pointer sets and clears the flag.

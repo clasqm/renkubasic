@@ -121,6 +121,9 @@ struct YabView {
   int mouse_left;
   int mouse_middle;
   int mouse_right;
+  /* yab's YabView::mouseMovedInfo: 1 until a mouse message says the pointer
+     is over the view, 0 while it is. `ismousein` reads it back inverted. */
+  int mouse_outside;
   /* The key that is down while this view has the keyboard. yab sets it on a
      key press and clears it on the release, so a program sees a key once per
      press and then the empty string. */
@@ -461,6 +464,7 @@ YabView *create_view(YabWindow *window, double x1, double y1, double x2,
   entry->mouse_left = 0;
   entry->mouse_middle = 0;
   entry->mouse_right = 0;
+  entry->mouse_outside = 1;
   {
     /* The window thread reads the registry on every pointer move. */
     std::lock_guard<std::mutex> guard(g_window_mutex);
@@ -1007,7 +1011,11 @@ public:
   }
 
   void MouseMoved(BPoint where, uint32 transit, const BMessage *message) {
-    note_pointer(false);
+    if (transit == B_EXITED_VIEW || transit == B_OUTSIDE_VIEW) {
+      note_pointer_left();
+    } else {
+      note_pointer(false);
+    }
     BView::MouseMoved(where, transit, message);
   }
 
@@ -1053,8 +1061,30 @@ private:
     view->mouse_left = (buttons & B_PRIMARY_MOUSE_BUTTON) ? 1 : 0;
     view->mouse_middle = (buttons & B_TERTIARY_MOUSE_BUTTON) ? 1 : 0;
     view->mouse_right = (buttons & B_SECONDARY_MOUSE_BUTTON) ? 1 : 0;
+    /* yab's per-view transit: the view under the pointer is "in", every other
+       view of that window is "out". One display view stands in for all of
+       them here, so the exit side is worked out from the same point. */
+    for (YabView *other = g_views; other; other = other->next) {
+      if (other->window == fOwner) {
+        other->mouse_outside = (other == view) ? 0 : 1;
+      }
+    }
     if (click && view->name) {
       fOwner->keyboard_view = view->name;
+    }
+  }
+
+  /* The pointer left the window, yab's B_EXITED_VIEW/B_OUTSIDE_VIEW: no yab
+     view holds it any more. */
+  void note_pointer_left() {
+    if (!fOwner) {
+      return;
+    }
+    std::lock_guard<std::mutex> guard(g_window_mutex);
+    for (YabView *view = g_views; view; view = view->next) {
+      if (view->window == fOwner) {
+        view->mouse_outside = 1;
+      }
     }
   }
 
@@ -7404,6 +7434,31 @@ const char *rk_yab_mouse_message(const char *view_name) {
   result = buffer;
   return result.c_str();
 }
+
+/* `ismousein view$`: yab's YabInterface::IsMouseIn(), which returns one minus
+   YabView::mouseMovedInfo. So it is 1 while the pointer is over the view and 0
+   once it has left, and a view starts out "not in" because only a mouse
+   message ever changes the flag. */
+int rk_yab_is_mouse_in(const char *view_name) {
+  clear_error();
+  YabView *view = find_view(view_name);
+  if (!view || !view->window || !view->window->window) {
+    snprintf(g_error, sizeof(g_error), "ismousein: '%s' is not a view",
+             view_name ? view_name : "");
+    return 0;
+  }
+  if (view->window->window->LockWithTimeout(100000) != B_OK) {
+    set_error("ismousein: the window did not respond");
+    return 0;
+  }
+  int inside = 1 - view->mouse_outside;
+  view->window->window->Unlock();
+  return inside;
+}
+
+/* `iscomputeron`: Haiku's is_computer_on(), returned unchanged as yab does.
+   A running program can only ever see 1. */
+int rk_yab_is_computer_on(void) { return (int)is_computer_on(); }
 
 const char *rk_yab_keyboard_message(const char *view_name) {
   static std::string result;

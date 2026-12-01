@@ -29,6 +29,7 @@ ends because you closed its window passes, and a program that crashes fails.
 | `m0110-draw-image.yab` | compare the two views, then press Done | both views show `tests/fixtures/rk-draw-image.png` at the same place and size: black frame, six colour bands, white and black bars, a magenta square; the right view went through a bitmap, the left is a direct `draw image` |
 | `m0111-launch.yab` | Open /boot/home, then Open a text file, then A path that is not there, then Done | Tracker opens on the home folder; `rk-launch-demo.txt` opens in the text/plain handler with its one line; the missing path does nothing at all, with no alert and no error |
 | `m0112-shortcut.yab` | Command+S, Shift+Command+S, then Done (plain S and Shift+S should do nothing) | each Command press prints its own message without a window name in front, `save|` and `save all|`, and the program ends with "both shortcuts fired"; a yab shortcut is a Command+key one, Command being whatever the Keymap preference maps (Alt on a stock keymap), and Haiku only intercepts the key presses its keymap turns into characters |
+| `m0113-mouse-in.yab` | move the pointer over the grey view and press Check, then move it off the view and press Done | `before: 0`, then `inside: 1` while the pointer is over the view, then `outside: 0` once it has left; the program ends with `m0113 done` |
 
 ## Why these are separate
 

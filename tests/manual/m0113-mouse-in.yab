@@ -1,0 +1,53 @@
+// RenkuBASIC manual test: ismousein
+// Derived from: yab 1.8.3 yabasic.bison (tISMOUSEIN) and YabInterface.cpp,
+//               YabInterface::IsMouseIn(), which returns 1 - mouseMovedInfo.
+//
+// `ismousein view$` is 1 while the mouse is over the view and 0 once it has
+// left. A yab view starts out "not in" -- only a mouse message changes the
+// flag -- so the first line printed is 0 even if the pointer already rests on
+// the view. Moving the pointer off the view, or out of the window, sets it
+// back to 0.
+//
+// A human must confirm:
+//   * the first line is `before: 0`
+//   * moving the pointer over the grey view and pressing Check prints
+//     `inside: 1`
+//   * moving the pointer off the view and pressing Done prints `outside: 0`
+//   * the program prints `m0113 done` and exits 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 610, 420, "rk_mi_win", "RenkuBASIC ismousein"
+layout "left, top", "rk_mi_win"
+
+view 10, 10 to 449, 139, "rk_mi_view", "rk_mi_win"
+draw set "bgcolor", 200, 200, 200, "rk_mi_view"
+draw text 10, 10, "this grey area is rk_mi_view", "rk_mi_view"
+draw flush "rk_mi_view"
+
+button 20, 60 to 200, 90, "rk_mi_check", "Check", "rk_mi_view"
+button 20, 170 to 200, 200, "rk_mi_done", "Done", "rk_mi_win"
+
+print "before: ", ismousein("rk_mi_view")
+print "move over the grey view and press Check, then move off it and press Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [", msg$, "]"
+    if instr(msg$, "rk_mi_check|") > 0 then
+      print "inside: ", ismousein("rk_mi_view")
+    endif
+    if instr(msg$, "rk_mi_done|") > 0 or instr(msg$, "rk_mi_win:_QuitRequested|") > 0 then
+      print "outside: ", ismousein("rk_mi_view")
+      running = false
+    endif
+  endif
+  sleep 0.05
+wend
+
+window close "rk_mi_win"
+print "m0113 done"
+exit 0

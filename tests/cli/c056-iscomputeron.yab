@@ -1,0 +1,24 @@
+// RenkuBASIC CLI test: iscomputeron
+// Derived from: yab 1.8.3 yabasic.bison (tISCOMPUTERON) and YabInterface.cpp,
+//               YabInterface::IsComputerOn().
+//
+// `iscomputeron` is Haiku's is_computer_on(): 1 while the computer is on, which
+// is the only answer a running program can ever see. yab passes it through
+// unchanged, so what this test pins is the value and that the bare word is an
+// ordinary number wherever a number goes.
+
+import harness
+
+assert_eq(iscomputeron, 1, "the computer is on")
+
+// yab spells it without parentheses, but it is a value like any other.
+power = iscomputeron
+assert_eq(power, 1, "assigned like any number")
+assert_eq(iscomputeron + 1, 2, "it is a number, not a flag string")
+
+if iscomputeron then
+  print "iscomputeron reads as true"
+endif
+
+print "c056 done"
+exit 0

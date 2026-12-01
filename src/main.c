@@ -1555,6 +1555,8 @@ static void initialize(void)
   fexplanation[fYABMESSAGE] = "YABMESSAGE";
   fexplanation[fYABMOUSEMESSAGE] = "YABMOUSEMESSAGE";
   fexplanation[fYABKEYBOARDMESSAGE] = "YABKEYBOARDMESSAGE";
+  fexplanation[fYABISMOUSEIN] = "YABISMOUSEIN";
+  fexplanation[fYABISCOMPUTERON] = "YABISCOMPUTERON";
   fexplanation[fYABTABVIEWGET] = "YABTABVIEWGET";
   fexplanation[fYABSTACKVIEWGET] = "YABSTACKVIEWGET";
   fexplanation[fYABSPLITVIEWGET] = "YABSPLITVIEWGET";

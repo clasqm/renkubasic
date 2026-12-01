@@ -1120,6 +1120,17 @@ void function(struct command *cmd) /* performs a function */
     rk_yab_check();
     result = stSTRING;
     break;
+  /* 1 while the mouse is over the named view, 0 once it has left. */
+  case fYABISMOUSEIN:
+    value = (double)rk_yab_is_mouse_in(a1->pointer);
+    rk_yab_check();
+    result = stNUMBER;
+    break;
+  /* Haiku's is_computer_on(), which yab passes through as it comes. */
+  case fYABISCOMPUTERON:
+    value = (double)rk_yab_is_computer_on();
+    result = stNUMBER;
+    break;
   /* yab's file attributes. `attribute get$` reads one attribute as text, or
      lists every attribute of the file when the name is empty; `attribute
      get` reads one as a number. */
