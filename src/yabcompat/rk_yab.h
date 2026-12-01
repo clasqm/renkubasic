@@ -382,6 +382,27 @@ double rk_yab_attribute_getnum(const char *name, const char *file);
 int rk_yab_localize(int on);
 int rk_yab_localize_catalog(const char *signature);
 
+/* yab's locale queries, from the lists BLocaleRoster keeps.
+   `language_available$(option$)` answers every language the system has data
+   for, one per line, ending each line with a newline as yab does:
+     "code"           en_GB
+     "CD_with_index"  3:en_GB
+     "realname"       English (United Kingdom)
+     "RN_with_index"  3:English (United Kingdom)
+     "all"            3:en_GB:English (United Kingdom)
+   The index is the position in the roster's list, counting from 0. An option
+   yab does not name gives "". The string belongs to the bridge until the next
+   call. */
+const char *rk_yab_language_available(const char *option);
+/* `timezones_available$`: the zone IDs the roster lists, one per line, each
+   line ending with a newline. */
+const char *rk_yab_timezones_available(void);
+/* `default_timezone`: the position of the default zone in that list, counting
+   from 0, or -1 when the roster cannot name one. yab declares the command as a
+   number and never implemented it; docs/phase2.md records why an index is the
+   number it answers. */
+int rk_yab_default_timezone(void);
+
 /* `launch path$`: yab's Launch(). A directory opens in Tracker through
    B_REFS_RECEIVED, a file opens with its preferred application, and when the
    roster cannot open the target a string that looks like a URL is tried

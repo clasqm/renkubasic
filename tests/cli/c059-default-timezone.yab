@@ -1,0 +1,35 @@
+// RenkuBASIC CLI test: default_timezone
+// Derived from: yab 1.8.3 yabasic.bison (tDEFAULTTIMEZONE) and
+//               YabInterface::Default_TimeZone(), which yab declares as a
+//               number and never implemented.
+//
+// The number is the default zone's position in timezones_available$, counting
+// from 0, or -1 when the roster cannot name a default. With a timezone list at
+// all, the default has to be one of its entries, so the index is in range and
+// does not change between calls. The bare spelling yab uses and the
+// parenthesised one have to agree.
+
+import harness
+
+sub count_lines(text$)
+  n = 0
+  for i = 1 to len(text$)
+    if mid$(text$, i, 1) = chr$(10) then
+      n = n + 1
+    endif
+  next i
+  return n
+end sub
+
+zones$ = timezones_available$()
+count = count_lines(zones$)
+index = default_timezone
+
+assert_true(count > 0, "the zone list is not empty")
+assert_true(index >= 0, "a default time zone is set")
+assert_true(index < count, "the default is one of the listed zones")
+assert_eq(default_timezone(), index, "the answer does not change")
+assert_eq(default_timezone, default_timezone(), "the bare and parenthesised forms agree")
+
+print "c059 done"
+exit 0

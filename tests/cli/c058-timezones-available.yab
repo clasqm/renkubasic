@@ -1,0 +1,23 @@
+// RenkuBASIC CLI test: timezones_available$
+// Derived from: yab 1.8.3 yabasic.bison (tTIMEZONESAVAILABLE) and
+//               YabInterface::Available_TimeZones(), which was meant to list
+//               the roster's zone IDs one per line.
+//
+// The zones themselves belong to the installation, so the test pins the shape:
+// the list is not empty, there is no blank line in it (it neither starts with a
+// newline nor contains two in a row), every line ends with a newline, and the
+// bare spelling yab uses and the parenthesised one answer the same.
+
+import harness
+
+zones$ = timezones_available$()
+bare$ = timezones_available$
+
+assert_true(len(zones$) > 0, "the system has time zones")
+assert_str$(right$(zones$, 1), chr$(10), "one zone per line")
+assert_true(left$(zones$, 1) <> chr$(10), "the list does not start with a blank line")
+assert_eq(instr(zones$, chr$(10) + chr$(10)), 0, "there are no blank lines")
+assert_str$(bare$, zones$, "the bare and parenthesised forms agree")
+
+print "c058 done"
+exit 0

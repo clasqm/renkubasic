@@ -44,8 +44,10 @@
 #include <FilePanel.h>
 #include <Font.h>
 #include <fs_attr.h> /* attr_info, for the file attribute commands */
+#include <Language.h>
 #include <ListItem.h>
 #include <ListView.h>
+#include <LocaleRoster.h>
 #include <Looper.h>
 #include <MediaFile.h>
 #include <MediaRoster.h>
@@ -68,6 +70,7 @@
 #include <ScrollBar.h>
 #include <ScrollView.h>
 #include <SeparatorItem.h>
+#include <TimeZone.h>
 #include <Slider.h>
 #include <SoundPlayer.h>
 #include <StatusBar.h>
@@ -6134,6 +6137,142 @@ const char *rk_yab_menu_translate(const char *text) {
     part = separator + 1;
   }
   return result;
+}
+
+/* ---- locale ------------------------------------------------------------ */
+
+/* yab's three locale queries. yab 1.8.3 declares all three but only finishes the
+   language one: Available_TimeZones() prints "Nothing found" and returns
+   nothing at all, and Default_TimeZone() has no return statement. What is
+   implemented here is what those two were meant to answer, from the same
+   BLocaleRoster lists yab asks for; docs/phase2.md records the reading and the
+   one place this port had to choose a meaning yab never settled.
+
+   `language_available$(option$)` lists every language the system has data for,
+   one per line, in the five forms yab names:
+     "code"           en_GB
+     "CD_with_index"  3:en_GB
+     "realname"       English (United Kingdom)
+     "RN_with_index"  3:English (United Kingdom)
+     "all"            3:en_GB:English (United Kingdom)
+   Counting starts at 0 and every line ends with a newline, as in yab. An option
+   yab does not name gives "": yab's own code answers that case by printing a
+   usage list to stdout, which is not something a value-returning function
+   should do. */
+static BString g_language_list;
+
+static bool locale_option(const BString &option, const char *name) {
+  return option.ICompare(name) == 0;
+}
+
+const char *rk_yab_language_available(const char *option) {
+  clear_error();
+  g_language_list.SetTo("");
+
+  BString wanted(option ? option : "");
+  bool by_code = locale_option(wanted, "code");
+  bool by_index = locale_option(wanted, "CD_with_index");
+  bool by_realname = locale_option(wanted, "realname");
+  bool by_named_index = locale_option(wanted, "RN_with_index");
+  bool everything = locale_option(wanted, "all");
+  if (!by_code && !by_index && !by_realname && !by_named_index && !everything) {
+    return g_language_list.String();
+  }
+
+  BLocaleRoster *roster = BLocaleRoster::Default();
+  BMessage languages;
+  if (!roster || roster->GetAvailableLanguages(&languages) != B_OK) {
+    return g_language_list.String();
+  }
+
+  const char *id = NULL;
+  for (int32 i = 0; languages.FindString("language", i, &id) == B_OK; i++) {
+    if (!id) {
+      continue;
+    }
+    /* The language's own name, or its ID when the locale data has none. */
+    BString name(id);
+    if (by_realname || by_named_index || everything) {
+      BLanguage language(id);
+      BString native;
+      if (language.GetNativeName(native) == B_OK && native.Length() > 0) {
+        name = native;
+      }
+    }
+    if (by_code) {
+      g_language_list << id << "\n";
+    } else if (by_index) {
+      g_language_list << i << ":" << id << "\n";
+    } else if (by_realname) {
+      g_language_list << name << "\n";
+    } else if (by_named_index) {
+      g_language_list << i << ":" << name << "\n";
+    } else {
+      g_language_list << i << ":" << id << ":" << name << "\n";
+    }
+  }
+  return g_language_list.String();
+}
+
+/* The timezone IDs, rebuilt on every call so that a changed Time preference is
+   seen without restarting the program. */
+static BString g_timezone_list;
+
+static void fill_timezones(void) {
+  g_timezone_list.SetTo("");
+
+  BLocaleRoster *roster = BLocaleRoster::Default();
+  BMessage zones;
+  if (!roster || roster->GetAvailableTimeZones(&zones) != B_OK) {
+    return;
+  }
+
+  const char *zone = NULL;
+  for (int32 i = 0; zones.FindString("timezone", i, &zone) == B_OK; i++) {
+    if (zone) {
+      g_timezone_list << zone << "\n";
+    }
+  }
+}
+
+const char *rk_yab_timezones_available(void) {
+  clear_error();
+  fill_timezones();
+  return g_timezone_list.String();
+}
+
+int rk_yab_default_timezone(void) {
+  clear_error();
+
+  BLocaleRoster *roster = BLocaleRoster::Default();
+  BTimeZone zone;
+  if (!roster || roster->GetDefaultTimeZone(&zone) != B_OK) {
+    return -1;
+  }
+  const BString &wanted = zone.ID();
+  if (wanted.Length() == 0) {
+    return -1;
+  }
+
+  /* The position in the list `timezones_available$` answers, which is the only
+     number a zone has and the only one yab's numeric declaration can hold. */
+  fill_timezones();
+  const char *line = g_timezone_list.String();
+  int32 index = 0;
+  while (line && *line) {
+    const char *end = strchr(line, '\n');
+    size_t length = end ? (size_t)(end - line) : strlen(line);
+    if (length == (size_t)wanted.Length() &&
+        strncmp(line, wanted.String(), length) == 0) {
+      return (int)index;
+    }
+    if (!end) {
+      break;
+    }
+    line = end + 1;
+    index++;
+  }
+  return -1;
 }
 
 /* ---- audio ------------------------------------------------------------- */

@@ -8,11 +8,17 @@
 // the view. Moving the pointer off the view, or out of the window, sets it
 // back to 0.
 //
+// The check is made from a keyboard shortcut, not from a button, because a
+// Haiku control takes the mouse messages that land on it: reaching a button
+// inside the view would leave the view's own state whatever it was. yab's
+// views behave the same way, and a shortcut message arrives while the pointer
+// stays exactly where it is.
+//
 // A human must confirm:
 //   * the first line is `before: 0`
-//   * moving the pointer over the grey view and pressing Check prints
+//   * with the pointer over the grey view, pressing Command+K prints
 //     `inside: 1`
-//   * moving the pointer off the view and pressing Done prints `outside: 0`
+//   * after moving the pointer off the view, Command+J prints `outside: 0`
 //   * the program prints `m0113 done` and exits 0
 
 // @requires: gui
@@ -26,21 +32,23 @@ draw set "bgcolor", 200, 200, 200, "rk_mi_view"
 draw text 10, 10, "this grey area is rk_mi_view", "rk_mi_view"
 draw flush "rk_mi_view"
 
-button 20, 60 to 200, 90, "rk_mi_check", "Check", "rk_mi_view"
+shortcut "rk_mi_view", "k", "check"
+shortcut "rk_mi_view", "j", "finish"
 button 20, 170 to 200, 200, "rk_mi_done", "Done", "rk_mi_win"
 
 print "before: ", ismousein("rk_mi_view")
-print "move over the grey view and press Check, then move off it and press Done"
+print "move the pointer over the grey view and press Command+K"
+print "then move it off the view and press Command+J (or press Done)"
 
 running = true
 while running
   msg$ = message$
   if msg$ <> "" then
     print "message: [", msg$, "]"
-    if instr(msg$, "rk_mi_check|") > 0 then
+    if instr(msg$, "check|") > 0 then
       print "inside: ", ismousein("rk_mi_view")
     endif
-    if instr(msg$, "rk_mi_done|") > 0 or instr(msg$, "rk_mi_win:_QuitRequested|") > 0 then
+    if instr(msg$, "finish|") > 0 or instr(msg$, "rk_mi_done|") > 0 or instr(msg$, "rk_mi_win:_QuitRequested|") > 0 then
       print "outside: ", ismousein("rk_mi_view")
       running = false
     endif

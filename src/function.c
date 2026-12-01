@@ -1131,6 +1131,24 @@ void function(struct command *cmd) /* performs a function */
     value = (double)rk_yab_is_computer_on();
     result = stNUMBER;
     break;
+  /* yab's locale queries. The language list is one line per language in the
+     form the option asks for, the timezone list one zone ID per line, and
+     `default_timezone` the default zone's position in that list. */
+  case fYABLANGUAGEAVAILABLE:
+    pointer = my_strdup((char *)rk_yab_language_available(a1->pointer));
+    rk_yab_check();
+    result = stSTRING;
+    break;
+  case fYABTIMEZONESAVAILABLE:
+    pointer = my_strdup((char *)rk_yab_timezones_available());
+    rk_yab_check();
+    result = stSTRING;
+    break;
+  case fYABDEFAULTTIMEZONE:
+    value = (double)rk_yab_default_timezone();
+    rk_yab_check();
+    result = stNUMBER;
+    break;
   /* yab's file attributes. `attribute get$` reads one attribute as text, or
      lists every attribute of the file when the name is empty; `attribute
      get` reads one as a number. */

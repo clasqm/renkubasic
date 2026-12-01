@@ -199,6 +199,10 @@ void collect_missing_clauses(char *string, char exclude) {
 %token tINT tCEIL tFLOOR tFRAC tROUND tMOD tRAN tVAL tLEFT tRIGHT tMID tLEN tMIN tMAX
 %token tSTR tINKEY tCHR tASC tHEX tDEC tBIN tUPPER tLOWER tMOUSEX tMOUSEY tMOUSEB tMOUSEMOD
 %token tMOUSE tKEYBOARD tISMOUSEIN tISCOMPUTERON
+/* yab's locale queries: a language list by option, a timezone list, and the
+   default timezone. yab writes the last two without parentheses as often as
+   with them, so both spellings are accepted. */
+%token tLANGUAGEAVAILABLE tTIMEZONESAVAILABLE tDEFAULTTIMEZONE
 %token tTRIM tLTRIM tRTRIM tSTRING2 tREPLACE tSTR_REPLACE tINSTR tRINSTR tCHOMP
 %token tSYSTEM tSYSTEM2 tPEEK tPEEK2 tPOKE tFRNFN_CALL tFRNFN_CALL2 tFRNFN_SIZE
 %token tFRNBF_ALLOC tFRNBF_FREE tFRNBF_SIZE tFRNBF_DUMP tFRNBF_SET tFRNBF_GET tFRNBF_GET2
@@ -640,6 +644,12 @@ string_function: tLEFT '(' string_expression ',' expression ')' {create_function
      so there is no second rule to conflict with this one. */
   | tMOUSE tMESSAGE string_expression %prec tARGUMENT {create_function(fYABMOUSEMESSAGE);}
   | tKEYBOARD tMESSAGE string_expression %prec tARGUMENT {create_function(fYABKEYBOARDMESSAGE);}
+  /* yab's locale getters. `language_available$(option$)` lists the languages
+     the system has data for, one per line, in the form the option names;
+     `timezones_available$` lists the zone IDs the same way. */
+  | tLANGUAGEAVAILABLE '(' string_expression ')' {create_function(fYABLANGUAGEAVAILABLE);}
+  | tTIMEZONESAVAILABLE {create_function(fYABTIMEZONESAVAILABLE);}
+  | tTIMEZONESAVAILABLE '(' ')' {create_function(fYABTIMEZONESAVAILABLE);}
   | tATTRIBUTE tGETS '(' string_expression ',' string_expression ')' {create_function(fYABATTRIBUTEGET);}
   | tPEEK2 '(' string_expression ',' string_expression ')' {create_function(fPEEK3);}
   | tTOKENALT '(' string_scalar_or_array ',' string_expression ')' {add_command(cTOKENALT2);}
@@ -797,6 +807,13 @@ function: tSIN '(' expression ')' {create_function(fSIN);}
      string getters. */
   | tISMOUSEIN string_expression %prec tARGUMENT {create_function(fYABISMOUSEIN);}
   | tISCOMPUTERON {create_function(fYABISCOMPUTERON);}
+  /* `default_timezone` is the numeric member of the locale three: the position
+     of the default zone in `timezones_available$`, or -1 when the roster
+     cannot say. yab declares it as a number and never implemented it (see
+     docs/phase2.md); the bare and parenthesised spellings are both accepted,
+     as for date and time. */
+  | tDEFAULTTIMEZONE {create_function(fYABDEFAULTTIMEZONE);}
+  | tDEFAULTTIMEZONE '(' ')' {create_function(fYABDEFAULTTIMEZONE);}
   /* The list family's numeric getters: item counts, the selected position
      (1-based, 0 when nothing is selected) and the colour components. */
   | tLISTBOX tCOUNT string_expression %prec tARGUMENT {create_function(fYABLISTBOXCOUNT);}

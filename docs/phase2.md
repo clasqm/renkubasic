@@ -258,6 +258,13 @@ like `rk_gui_save_png()`.
   dropzone` named: the drop arrives at the window's display view, which looks up
   the view under the drop point, because an offscreen bitmap is never a drop
   target itself.
+* **`ismousein` follows the view, not the controls inside it.** The flag is set
+  by mouse messages on the window's display view, and a Haiku control takes the
+  messages that land on it, so hovering a button that sits inside a view leaves
+  that view's flag as it was. yab's views have the same shape (the state lives on
+  the `YabView`, and a child control is asked first), which is why `m0113`
+  checks from a shortcut: a `Command` key press arrives while the pointer stays
+  over the plain part of the view.
 * **The audio commands play one sound at a time.** `sound` uses the game kit,
   which plays WAV files (and loops them); `mediasound` plays whatever the media
   kit can decode, so its formats are the machine's decoders. There is no mixing
@@ -2205,3 +2212,143 @@ exits 0 under the stub and reports no possible compatibility problems under
 `--check`, `m0113` parses under `--check` apart from the standing `instr()`
 warnings, and the CLI suite is 36 passed, 0 failed, 10 skipped. Only Haiku can
 show that the pointer sets and clears the flag.
+
+## Round 28 on Haiku
+
+The build of `cc4118c` was clean and both suites were green: the CLI suite
+reported 44 passed, 0 failed, 2 skipped (`c056-iscomputeron` among the passes),
+and the GUI suite 22 passed, 0 failed. The manual sweep ran `m0100` to `m0113`
+in order and every one of them passed, including the two from the round before,
+`m0111` and `m0112`.
+
+`m0113` printed this:
+
+```
+before: 0
+move over the grey view and press Check, then move off it and press Done
+message: [rk_mi_win:_Activated|]
+message: [rk_mi_check|]
+inside: 0
+message: [rk_mi_done|]
+outside: 0
+m0113 done
+```
+
+`inside: 0` is the correct answer, and the test was wrong. The Check button sat
+inside the grey view's rectangle, but a Haiku control is a view of its own: the
+pointer's messages go to the button while it is over the button, so the window's
+display view -- the only view whose mouse messages this port sees -- never
+recorded the pointer inside `rk_mi_view`. The view's flag therefore stayed at
+"not in", which is what `ismousein` reported. yab's views have the same shape
+(the state is set by `MouseMoved` on the `YabView`, and a child control takes
+those messages first), so this is yab behaviour and not a port defect.
+
+The test now checks from the keyboard instead, which leaves the pointer exactly
+where it is: `m0113` registers `Command+K` for the check and `Command+J` for the
+finish, and the prompt says so. The button remains for driving the test by hand,
+but the answer is read from the shortcut. A manual test passes on its exit
+status alone, so the runner's `PASS` says nothing about the lines above it; the
+transcript is what has to be read.
+
+## Round 29: `language_available$`, `timezones_available$` and `default_timezone`
+
+The locale three, which yab added in 2020 and 2021 and left mostly unfinished.
+The sources are `yab/yab-1.8.3/yabasic.bison` (`tLANGUAGEAVAILABLE`,
+`tTIMEZONESAVAILABLE`, `tDEFAULTTIMEZONE`), `yabasic.flex` and
+`YabInterface.cpp`.
+
+yab's own state, before deciding what to port:
+
+* `Available_Languages()` works, after a fashion: it walks
+  `BLocaleRoster::GetAvailableLanguages()` and, for each language, asks which of
+  five option names the argument *contains* (`code`, `CD_with_index`,
+  `realname`, `RN_with_index`, `all`). The real-name branches use a
+  `bool hasGlyphs[]` that is never filled in, and the `all` branch is commented
+  out, so `all` falls through to nothing. When nothing matched, the function
+  prints a usage list to stdout.
+* `Available_TimeZones()` prints `Nothing found:` and returns nothing: its whole
+  body, including the roster call, is inside a comment.
+* `Default_TimeZone()` is declared `int` and has no return statement at all.
+
+So the two timezone commands never worked in yab, and the language one worked
+only in part. What is implemented here is what those functions were meant to
+answer, from the same roster lists; the one place a meaning had to be chosen is
+`default_timezone`, below. This is recorded rather than copied because copying
+the C would mean porting the constant `Nothing found:` and an undefined return
+value, which is not compatibility with anything a program could have used.
+
+**`language_available$(option$)`** lists every language the system has data
+for, one per line, in the forms yab's own option names ask for:
+
+| option | one line |
+| --- | --- |
+| `code` | `en_GB` |
+| `CD_with_index` | `3:en_GB` |
+| `realname` | `English (United Kingdom)` |
+| `RN_with_index` | `3:English (United Kingdom)` |
+| `all` | `3:en_GB:English (United Kingdom)` |
+
+The index is the position in the roster's list, counting from 0, and every line
+ends with a newline, as in yab. The real name comes from
+`BLanguage::GetNativeName()`; the ID stands in when the locale data has no name
+for a language. An option none of the five names gives `""` instead of printing
+a usage list. Matching is case-insensitive and on the whole option, where yab
+used a substring test -- `code` is not a substring of any other option name, so
+no script can tell the difference except one that passed padding around an
+option.
+
+**`timezones_available$`** lists the zone IDs
+`BLocaleRoster::GetAvailableTimeZones()` returns, one per line, each line ending
+with a newline. It is rebuilt on every call, so a changed Time preference is
+seen without restarting the program.
+
+**`default_timezone`** is the one command whose yab meaning was never settled:
+yab typed it as a number and returned nothing, so there is no behaviour to
+match. It answers the default zone's position in `timezones_available$`,
+counting from 0, and -1 when the roster cannot name a default timezone. A
+position is the only number a timezone has here, it pairs with the list the way
+yab's two commands sit together in the grammar, and a program can print the
+entry it names. The `BTimeZone` ID comes from
+`BLocaleRoster::GetDefaultTimeZone()`; when the ID is not in the list the answer
+is -1 rather than a made-up position.
+
+Grammar: the two string getters went into the string function list, one per line
+`tLANGUAGEAVAILABLE '(' string_expression ')'` and `tTIMEZONESAVAILABLE` in both
+the bare and the `()` spelling; `default_timezone` went into the numeric list,
+also in both spellings, as `date` and `time` already are. The bare spellings are
+what yab's own examples use. The grammar still has exactly six shift/reduce
+conflicts in five states; the state numbers moved to 881, 883, 1500, 1508 (two)
+and 1822 because new tokens were added ahead of them, and the conflicts
+themselves are unchanged.
+
+`enum functions` in `src/yabasic.h` is ordered by argument count:
+`fYABTIMEZONESAVAILABLE` and `fYABDEFAULTTIMEZONE` sit before `fZEROARGS` (they
+take no argument, and `function.c` pops one from every type after it), and
+`fYABLANGUAGEAVAILABLE` sits with the one-argument group next to
+`fYABISMOUSEIN`. The bridge functions are `rk_yab_language_available()`,
+`rk_yab_timezones_available()` and `rk_yab_default_timezone()` in
+`src/yabcompat/rk_yab.{h,cpp}`, with the stub returning a two-language,
+two-zone system on Linux.
+
+One test per command:
+
+* `tests/cli/c057-language-available.yab` -- all five forms answer, the indexed
+  forms start at `0:`, every line ends with a newline, the first line of the
+  indexed form is the index, a colon and the first code, the `all` form is the
+  indexed line with the name appended, and an unnamed option gives `""`.
+* `tests/cli/c058-timezones-available.yab` -- the list is not empty, has no
+  blank line, ends with a newline, and the bare and parenthesised spellings
+  agree.
+* `tests/cli/c059-default-timezone.yab` -- the index is in range for the list
+  the previous command answers, does not change between calls, and both
+  spellings agree.
+
+Checked here (Linux, no app_server): bison exit 0 with six shift/reduce
+conflicts in five states, flex regenerated, `rk_yab.cpp` syntax-checked against
+the Haiku headers, the stub rebuilt, the three new tests exit 0, `c059` reports
+no possible compatibility problems under `--check` and the other two report only
+the standing `instr()` warning, and the CLI suite is 39 passed, 0 failed, 10
+skipped. The lists themselves can only be read on Haiku: the stub's two
+languages and two zones are not the machine's.
+
+Next slice: `arrayerase` and `draw polygon2`.
