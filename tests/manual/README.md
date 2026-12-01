@@ -28,7 +28,7 @@ ends because you closed its window passes, and a program that crashes fails.
 | `m0109-window-set-arities.yab` | Maximize, Resize, Move, Limits, Minimize, Freeze 2s, Dim 1s, BG sky and BG white, Text red, Bitmap red, Done | every step does what its printed line says; the limits clamp both resizes and match the printed numbers; the frozen text appears after two seconds; the bitmap step changes nothing on screen |
 | `m0110-draw-image.yab` | compare the two views, then press Done | both views show `tests/fixtures/rk-draw-image.png` at the same place and size: black frame, six colour bands, white and black bars, a magenta square; the right view went through a bitmap, the left is a direct `draw image` |
 | `m0111-launch.yab` | Open /boot/home, then Open a text file, then A path that is not there, then Done | Tracker opens on the home folder; `rk-launch-demo.txt` opens in the text/plain handler with its one line; the missing path does nothing at all, with no alert and no error |
-| `m0112-shortcut.yab` | Ctrl+S, Ctrl+Shift+S, Option+A, Q, then Done | each key prints its own message without a window name in front: `save|`, `save all|`, `option a|`, `plain q|`; the shortcuts work wherever the pointer is in the window |
+| `m0112-shortcut.yab` | Cmd+S, Cmd+Shift+S, then Done (plain S, Ctrl+S and Option+S should do nothing) | each Command press prints its own message without a window name in front, `save|` and `save all|`, and the program ends with "both shortcuts fired"; a yab shortcut is a Command+key one, and Haiku only intercepts the key presses its keymap turns into characters |
 
 ## Why these are separate
 

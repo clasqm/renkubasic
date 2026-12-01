@@ -6,22 +6,30 @@
 //
 // `shortcut view$, key$, message$` gives the window that holds the view a
 // keyboard shortcut. `key$` is either one character or the modifier letters
-// `s` (shift), `c` (control) and `o` (option) followed by the key, so the last
-// character is always the key itself: "cs" is control-S, "css" is
-// control-shift-S, "oa" is option-A. When the key is pressed, yab appends the
-// message string to `message$` as it is, with no window or view name in front
-// -- unlike the widget events, which are prefixed with the widget's name.
+// `s` (shift), `c` (control) and `o` (option) followed by the key, in any
+// order, and the last character is always the key itself, so "ss" is shift-S.
+// When the key is pressed, yab appends the message string to `message$` as it
+// is, with no window or view name in front -- unlike the widget events, which
+// are prefixed with the widget's name.
+//
+// Only Command presses can fire, and that is yab's own behaviour. yab hands
+// the modifier letters to BWindow::AddShortcut() unchanged and Haiku completes
+// them with B_COMMAND_KEY, so a shortcut is a menu-style Command+key shortcut;
+// yab's documentation calls it "comparable to the shortcuts used in menus" and
+// notes that command -X, -C, -V, -A, -W and -Q are not available. Haiku also
+// looks shortcuts up only for the subset of key presses the keymap turns into
+// characters: a Control or Option combination arrives as a control character
+// or an accent, or as B_UNMAPPED_KEY_DOWN, and none of those reach the lookup.
+// So "cs" and "oa" never fire, which is the same limitation yab documents for
+// the menu combinations "SO", "SC" and "SCO".
 //
 // A human must confirm:
-//   * Ctrl+S prints `message: [save|]`
-//   * Ctrl+Shift+S prints `message: [save all|]`
-//   * Option+A prints `message: [option a|]`
-//   * Q (no modifier) prints `message: [plain q|]`, and no `q` reaches the
-//     view as typed text -- Haiku only does that for a shortcut asked for with
-//     B_NO_COMMAND_KEY, see src/yabcompat/rk_yab.cpp
-//   * after pressing all four the program says "all four shortcuts fired"
-//   * "Done" closes the window and the program prints "m0112 done", exit 0;
-//     if a shortcut did not fire the program names it on a "missing:" line
+//   * Cmd+S prints `message: [save|]`
+//   * Cmd+Shift+S prints `message: [save all|]`
+//   * after both the program prints "both shortcuts fired", or a "missing:"
+//     line naming the one that did not
+//   * Ctrl+S, Option+S and a plain S do not print anything
+//   * "Done" closes the window and the program prints "m0112 done", exit 0
 
 // @requires: gui
 // @timeout: 300
@@ -29,46 +37,35 @@
 window open 150, 150 to 610, 380, "rk_sc_win", "RenkuBASIC shortcut"
 layout "left, top", "rk_sc_win"
 
-view 10, 10 to 449, 119, "rk_sc_view", "rk_sc_win"
+view 10, 10 to 449, 139, "rk_sc_view", "rk_sc_win"
 draw set "bgcolor", 235, 235, 235, "rk_sc_view"
-draw text 10, 10, "Ctrl+S     -> save", "rk_sc_view"
-draw text 10, 40, "Ctrl+Shift+S -> save all", "rk_sc_view"
-draw text 10, 70, "Option+A   -> option a", "rk_sc_view"
-draw text 10, 100, "Q          -> plain q", "rk_sc_view"
+draw text 10, 10, "Cmd+S        -> save", "rk_sc_view"
+draw text 10, 40, "Cmd+Shift+S  -> save all", "rk_sc_view"
+draw text 10, 70, "plain S, Ctrl+S and Option+S do nothing:", "rk_sc_view"
+draw text 10, 100, "Haiku only intercepts Command presses", "rk_sc_view"
 draw flush "rk_sc_view"
 
 // The last character of each key string is the key; the letters before it are
-// the modifiers, in any order, as yab reads them.
-shortcut "rk_sc_view", "cs", "save"
-shortcut "rk_sc_view", "css", "save all"
-shortcut "rk_sc_view", "oa", "option a"
-shortcut "rk_sc_view", "q", "plain q"
+// the modifiers, in any order, as yab reads them. Command comes from Haiku.
+shortcut "rk_sc_view", "s", "save"
+shortcut "rk_sc_view", "ss", "save all"
 
 button 10, 170 to 200, 200, "rk_sc_done", "Done", "rk_sc_win"
 
-seen_ctrl = false
-seen_shift = false
-seen_option = false
-seen_plain = false
+seen_save = false
+seen_all = false
 
-print "press Ctrl+S, Ctrl+Shift+S, Option+A and Q, then Done"
+print "press Cmd+S and Cmd+Shift+S, then Done"
 
 running = true
 while running
   msg$ = message$
   if msg$ <> "" then
     print "message: [", msg$, "]"
-    if instr(msg$, "save|") > 0 then
-      seen_ctrl = true
-    endif
     if instr(msg$, "save all|") > 0 then
-      seen_shift = true
-    endif
-    if instr(msg$, "option a|") > 0 then
-      seen_option = true
-    endif
-    if instr(msg$, "plain q|") > 0 then
-      seen_plain = true
+      seen_all = true
+    elsif instr(msg$, "save|") > 0 then
+      seen_save = true
     endif
     if instr(msg$, "rk_sc_done|") > 0 or instr(msg$, "rk_sc_win:_QuitRequested|") > 0 then
       running = false
@@ -79,20 +76,14 @@ wend
 
 window close "rk_sc_win"
 
-if seen_ctrl and seen_shift and seen_option and seen_plain then
-  print "all four shortcuts fired"
+if seen_save and seen_all then
+  print "both shortcuts fired"
 else
-  if not seen_ctrl then
-    print "missing: Ctrl+S"
+  if not seen_save then
+    print "missing: Cmd+S"
   endif
-  if not seen_shift then
-    print "missing: Ctrl+Shift+S"
-  endif
-  if not seen_option then
-    print "missing: Option+A"
-  endif
-  if not seen_plain then
-    print "missing: Q"
+  if not seen_all then
+    print "missing: Cmd+Shift+S"
   endif
 endif
 

@@ -2079,13 +2079,17 @@ Two pieces of yab behaviour are kept deliberately. An unknown key string is not
 checked against the keyboard layout, exactly as in yab, so a key Haiku cannot
 type simply never fires. And `AddShortcut()`'s result is ignored: a key already
 used by the window is no reason to stop the program, which is what yab does.
-One thing is *not* yab's. yab hands the modifiers to
-`BWindow::AddShortcut()` as they are, and Haiku completes them with
-`B_COMMAND_KEY` unless `B_NO_COMMAND_KEY` is among them, while it matches a key
-press against the command-key form only while Command is held. A shortcut
-registered the way yab registers one therefore never fires on Haiku, and
-control-S is really Command+Control+S. This port adds `B_NO_COMMAND_KEY`, which
-is public in `InterfaceDefs.h`, so `"cs"` is control-S and `"q"` is q.
+The key presses that can actually fire are a subset, as yab's documentation
+says: it compares `shortcut` with a menu shortcut and notes that command -X,
+-C, -V, -A, -W and -Q are not available. yab hands the modifier letters straight
+to `BWindow::AddShortcut()`, and Haiku completes them with `B_COMMAND_KEY`
+unless `B_NO_COMMAND_KEY` is passed, so a yab shortcut is a Command+key
+shortcut. Haiku also looks shortcuts up only for the key presses its keymap
+translates into characters: a Control or Option combination arrives as a
+control character or an accent, or as `B_UNMAPPED_KEY_DOWN`, and none of those
+reach the lookup. So `"cs"` and `"oa"` never fire -- the same wall yab
+documents for the menu combinations "SO", "SC" and "SCO" -- while `"s"` is
+Cmd+S and `"ss"` is Cmd+Shift+S.
 
 The tests are `tests/cli/c055-launch.yab` and one manual test each:
 `tests/manual/m0111-launch.yab` and `tests/manual/m0112-shortcut.yab`. The CLI
@@ -2093,7 +2097,7 @@ test pins that `launch` parses with a literal, a variable and a computed path,
 inside a loop and in the parenthesised `launch("...")` spelling, and that a
 target nothing can open is not a runtime error. `m0111` shows the two cases
 that do work — Tracker on the home folder, a text file in its handler — and
-that a missing path stays silent. `m0112` gives a window four shortcuts and
+that a missing path stays silent. `m0112` gives a window two shortcuts and
 asks a person to press them, because only a real key press can prove that the
 modifier letters were read the way yab reads them.
 
@@ -2120,15 +2124,17 @@ again with the new ranges.
 `_Activated` around it, opened the text file through its handler the same way,
 and stayed quiet for the missing path.
 
-`shortcut` did not work. `m0112` printed the window activating and then `Done`,
-and not one of the four shortcut messages, although all four were pressed. That
-is the defect described above: Haiku stored each shortcut as a command-key one,
-and only Command matches those. The fix is `B_NO_COMMAND_KEY` in
-`rk_yab_shortcut()`. `m0112` now also counts the four messages and prints
-"all four shortcuts fired", or a `missing:` line naming the ones that did not
-fire, so the next run says which case is broken instead of leaving it to the
-eye.
+`shortcut` fired nowhere, and the first reading of that was wrong. `m0112`
+pressed control-S, control-shift-S, option-A and a bare Q, and none of the four
+produced a message. Read as a registration problem, the port was changed to
+pass `B_NO_COMMAND_KEY`; the next run fired the bare Q and still none of the
+others. That result is what yab's own code and documentation describe: yab
+passes the modifiers through unchanged, so Haiku makes every shortcut a
+Command+key one, and only the subset of key presses that the keymap turns into
+characters can reach the shortcut lookup at all. Command is part of that
+subset; Control and Option are not. The registration is back to yab's, and
+`m0112` now asks for Cmd+S and Cmd+Shift+S, prints "both shortcuts fired" when
+they both arrive, and names the one that did not otherwise.
 
-Still to show on Haiku, with this fix in: that Ctrl+S, Ctrl+Shift+S, Option+A
-and a bare Q each print their message, and that the letters do not reach the
-view as typed text.
+Still to show on Haiku: that Cmd+S and Cmd+Shift+S print `save` and `save all`,
+and that a plain S, Ctrl+S and Option+S print nothing.
