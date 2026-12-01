@@ -1,0 +1,44 @@
+// RenkuBASIC CLI test: str_replace$
+// Derived from: yab 1.8.3 function.c (replaceWordInText, added 2020.12.02) and
+//               documentation/ChangeLog.txt.
+//
+// yab's str_replace$ replaces like yabasic's replace$: every occurrence, left
+// to right, and what was inserted is not scanned again. The one difference is
+// the empty search string: yab hands back a null pointer there (it refuses to
+// replace), RenkuBASIC returns the text unchanged, as replace$ does.
+//
+// @requires: renkubasic
+
+import harness
+
+// Every occurrence, not just the first.
+assert_str$(str_replace$("a.b.c", ".", "/"), "a/b/c", "str_replace$ every occurrence")
+assert_str$(str_replace$("hello", "l", "L"), "heLLo", "str_replace$ both matches")
+
+// No match leaves the text alone.
+assert_str$(str_replace$("foo", "u", "x"), "foo", "str_replace$ no match")
+
+// Removing and growing the replacement.
+assert_str$(str_replace$("foo", "o", ""), "f", "str_replace$ delete")
+assert_str$(str_replace$("x", "x", "longer"), "longer", "str_replace$ longer text")
+assert_str$(str_replace$("one two", "two", "three"), "one three", "str_replace$ a word")
+assert_str$(str_replace$("aXbXc", "X", ""), "abc", "str_replace$ delete every X")
+
+// Whole words and overlapping matches: occurrences do not overlap, so "aa" in
+// "aaaa" is replaced twice and not three times.
+assert_str$(str_replace$("abcabc", "abc", "x"), "xx", "str_replace$ repeated word")
+assert_str$(str_replace$("aaaa", "aa", "b"), "bb", "str_replace$ no overlapping match")
+
+// The search is case sensitive, as in yab.
+assert_str$(str_replace$("Foo", "f", "x"), "Foo", "str_replace$ is case sensitive")
+assert_str$(str_replace$("Foo", "F", "x"), "xoo", "str_replace$ matches the case")
+
+// An empty search replaces nothing: the text comes back unchanged.
+assert_str$(str_replace$("foo", "", "x"), "foo", "str_replace$ empty search")
+
+// Escapes are ordinary characters on both sides.
+assert_str$(str_replace$("a\tb", "\t", ","), "a,b", "str_replace$ replaces a tab")
+assert_str$(str_replace$("a\nb\n", "\n", ";"), "a;b;", "str_replace$ replaces newlines")
+
+print "c053 done"
+exit 0

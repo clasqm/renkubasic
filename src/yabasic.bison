@@ -181,6 +181,9 @@ void collect_missing_clauses(char *string, char exclude) {
 /* yab's dialogs. `alert` is a command here, `popupmenu` and `filepanel` are
    string functions; all three wait for the user. */
 %token tALERT tFILEPANEL tPOPUPMENU
+/* yab's message catalog switch: `localize`, `localize mime$` and
+   `localize stop`. */
+%token tLOCALIZE
 /* yab's audio family. `sound` and `mediasound` keep `play`, `stop` and `wait`
    as keywords after themselves only; `loudness` knows `set` and `get`. */
 %token tSOUND tMEDIASOUND tLOUDNESS tPLAY tSTOP
@@ -193,7 +196,7 @@ void collect_missing_clauses(char *string, char exclude) {
 %token tINT tCEIL tFLOOR tFRAC tROUND tMOD tRAN tVAL tLEFT tRIGHT tMID tLEN tMIN tMAX
 %token tSTR tINKEY tCHR tASC tHEX tDEC tBIN tUPPER tLOWER tMOUSEX tMOUSEY tMOUSEB tMOUSEMOD
 %token tMOUSE tKEYBOARD
-%token tTRIM tLTRIM tRTRIM tSTRING2 tREPLACE tINSTR tRINSTR tCHOMP
+%token tTRIM tLTRIM tRTRIM tSTRING2 tREPLACE tSTR_REPLACE tINSTR tRINSTR tCHOMP
 %token tSYSTEM tSYSTEM2 tPEEK tPEEK2 tPOKE tFRNFN_CALL tFRNFN_CALL2 tFRNFN_SIZE
 %token tFRNBF_ALLOC tFRNBF_FREE tFRNBF_SIZE tFRNBF_DUMP tFRNBF_SET tFRNBF_GET tFRNBF_GET2
 %token tFRNBF_GET_BUFFER tFRNBF_SET_BUFFER
@@ -381,6 +384,12 @@ statement:  /* empty */
    yab programs pass (the widget tests do the same). */
   | tLAYOUT string_expression ',' string_expression {add_command(cYABLAYOUT);}
   | tALERT string_expression ',' string_expression ',' string_expression {add_command(cYABALERT);}
+/* yab's `localize`: no argument turns the switch on with the application's own
+   catalog, a signature loads that application's catalog, and `stop` turns it
+   off again. */
+  | tLOCALIZE {add_command(cYABLOCALIZE);}
+  | tLOCALIZE string_expression {add_command(cYABLOCALIZEON);}
+  | tLOCALIZE tSTOP {add_command(cYABLOCALIZESTOP);}
   | tSOUND tSTOP expression {add_command(cYABSOUNDSTOP);}
   | tSOUND tWAIT expression {add_command(cYABSOUNDWAIT);}
   | tMEDIASOUND tSTOP expression {add_command(cYABMEDIASOUNDSTOP);}
@@ -576,6 +585,7 @@ string_function: tLEFT '(' string_expression ',' expression ')' {create_function
   | tTRIM '(' string_expression ')' {create_function(fTRIM);}
   | tSTRING2 '(' expression ',' string_expression ')' {create_function(fSTRING);}
   | tREPLACE '(' string_expression ',' string_expression  ',' string_expression ')' {create_function(fREPLACE);}
+  | tSTR_REPLACE '(' string_expression ',' string_expression  ',' string_expression ')' {create_function(fSTR_REPLACE);}
   | tCHOMP '(' string_expression ')' {create_function(fCHOMP);}
   | tSYSTEM2 '(' string_expression ')' {create_function(fSYSTEM2);}
   | tFRNFN_CALL2 '(' call_list ')' {create_function(fFRNFN_CALL2);}

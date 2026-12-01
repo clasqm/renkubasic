@@ -733,6 +733,11 @@ void function(struct command *cmd) /* performs a function */
     pointer[k] = '\0';
     result = stSTRING;
     break;
+  /* yab's str_replace$ is yabasic's replace$: every occurrence, left to right,
+     no rescanning of what was just inserted. yab hands back a null pointer when
+     the search string is empty; RenkuBASIC returns the text unchanged, as
+     replace$ does, rather than pass a null string on. */
+  case fSTR_REPLACE:
   case fREPLACE:
     result = stSTRING;
     str = a1->pointer;

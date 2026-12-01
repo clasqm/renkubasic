@@ -35,6 +35,7 @@
 #include <Box.h>
 #include <Button.h>
 #include <CheckBox.h>
+#include <Catalog.h>
 #include <Clipboard.h>
 #include <ColorControl.h>
 #include <Entry.h>
@@ -5994,21 +5995,94 @@ const char *rk_yab_clipboard_paste(void) {
   return text.String();
 }
 
-/* RenkuBASIC ships no message catalogs, so a translation is the identifier
-   itself -- which is also what yab returns for a key its catalog does not
-   know, and what the `translate$` test asserts. */
+/* localize: yab's message catalog switch. `localize` alone turns it on with
+   the application's own catalog (this port has none), `localize mime$` loads
+   the catalog registered for that signature, and `localize stop` turns it off
+   and forgets the catalog. While it is on, translate$() and menu translate$()
+   look their keys up in it; a key it does not know, or no catalog at all,
+   gives the key back as written, which is yab's answer too. */
+static bool g_localize = false;
+static BCatalog *g_catalog = NULL;
+
+static void forget_catalog(void) {
+  delete g_catalog;
+  g_catalog = NULL;
+}
+
+int rk_yab_localize(int on) {
+  clear_error();
+  g_localize = on != 0;
+  if (!g_localize) {
+    forget_catalog();
+  }
+  return 1;
+}
+
+int rk_yab_localize_catalog(const char *signature) {
+  clear_error();
+  forget_catalog();
+  g_localize = true;
+  if (!signature || !*signature) {
+    return 1; /* `localize` alone: there is no catalog of our own to load */
+  }
+  /* A NULL language takes the user's preferred language, which is the short
+     code yab works out for itself before it asks for the catalog. */
+  BCatalog *catalog = new BCatalog(signature, NULL);
+  if (!catalog || catalog->InitCheck() != B_OK) {
+    delete catalog;
+    return 1; /* an unknown signature leaves the keys untranslated */
+  }
+  g_catalog = catalog;
+  return 1;
+}
+
+/* The catalog's answer for one key, or the key itself. yab puts GUI labels
+   through the same catalog; this port translates what translate$() returns
+   (see docs/phase2.md). */
+static const char *localized(const char *key) {
+  if (!key || !g_localize || !g_catalog) {
+    return key;
+  }
+  const char *translated = g_catalog->GetString(key, NULL, NULL);
+  return translated ? translated : key;
+}
+
 const char *rk_yab_translate(const char *text) {
   static char result[4096];
 
   clear_error();
-  snprintf(result, sizeof(result), "%s", text ? text : "");
+  snprintf(result, sizeof(result), "%s", localized(text ? text : ""));
   return result;
 }
 
 const char *rk_yab_menu_translate(const char *text) {
-  /* yab splits a menu key on ':' and translates each part; with no catalog
-     every part keeps its text, so the key comes back unchanged. */
-  return rk_yab_translate(text);
+  static char result[4096];
+
+  clear_error();
+  result[0] = '\0';
+  if (!text) {
+    return result;
+  }
+  /* yab splits a menu key on ':' and translates each part, so that a menu
+     created with translated heads and items keeps its divided names. */
+  const char *part = text;
+  for (;;) {
+    const char *separator = strchr(part, ':');
+    size_t length = separator ? (size_t)(separator - part) : strlen(part);
+    char key[1024];
+    if (length >= sizeof(key)) {
+      length = sizeof(key) - 1;
+    }
+    memcpy(key, part, length);
+    key[length] = '\0';
+    strncat(result, localized(key), sizeof(result) - strlen(result) - 1);
+    if (!separator) {
+      break;
+    }
+    strncat(result, ":", sizeof(result) - strlen(result) - 1);
+    part = separator + 1;
+  }
+  return result;
 }
 
 /* ---- audio ------------------------------------------------------------- */

@@ -647,6 +647,22 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_notice(text, button, icon));
     break;
   }
+  /* `localize`, `localize mime$` and `localize stop`. An unknown signature is
+     not an error: the switch is on and the keys stay as written, as in yab. */
+  case cYABLOCALIZE: {
+    expect(rk_yab_localize(1));
+    break;
+  }
+  case cYABLOCALIZEON: {
+    char *signature = take_string();
+
+    expect(rk_yab_localize_catalog(signature));
+    break;
+  }
+  case cYABLOCALIZESTOP: {
+    expect(rk_yab_localize(0));
+    break;
+  }
   case cYABTABVIEW: {
     char *view = take_string();
     char *side = take_string();

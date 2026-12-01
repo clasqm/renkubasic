@@ -227,6 +227,10 @@ OR return tOR;
 NOT return tNOT;
 BITNOT return tBITNOT;
 ALERT return tALERT;
+  /* `localize`: yab's message catalog switch. It enters the command state so
+     that `stop` is read as a command word; a quoted signature after it falls
+     back to a normal string, and the end of the line ends the command. */
+LOCALIZE {BEGIN(YABKEY);return tLOCALIZE;}
 SOUND {BEGIN(YABKEY);return tSOUND;}
 MEDIASOUND {BEGIN(YABKEY);return tMEDIASOUND;}
 LOUDNESS {BEGIN(YABKEY);return tLOUDNESS;}
@@ -308,7 +312,7 @@ COLORCONTROL {BEGIN(YABKEY);return tCOLORCONTROL;}
      `stopwatch` out of them. A parenthesis counts as the end of the word, so
      `sound stop(1)` scans like yab's combined form. */
 <YABKEY>PLAY/[ \t(] {BEGIN(INITIAL);return tPLAY;}
-<YABKEY>STOP/[ \t(] {BEGIN(INITIAL);return tSTOP;}
+<YABKEY>STOP/[ \t\n(] {BEGIN(INITIAL);return tSTOP;}
   /* `clipboard copy` and `clipboard paste$`; yab spells the getter with the
      dollar, and both words are only keywords after `clipboard`. */
 <YABKEY>BITMAP {BEGIN(INITIAL);return tBITMAP;} /* `draw bitmap` */
@@ -393,6 +397,8 @@ MAX return tMAX;
 "TRIM$" return tTRIM;
 "STRING$" return tSTRING2;
 "REPLACE$" return tREPLACE;
+  /* yab spells its replacement function with the extra underscore. */
+"STR_REPLACE$" return tSTR_REPLACE;
 INSTR return tINSTR;
 RINSTR return tRINSTR;
 "CHOMP$" return tCHOMP;

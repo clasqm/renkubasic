@@ -372,7 +372,18 @@ const char *rk_yab_attribute_get(const char *name, const char *file);
    0 or 1 and everything else is read like yab reads it, with atof. */
 double rk_yab_attribute_getnum(const char *name, const char *file);
 
-/* `translate$(...)` and `menu translate$(...)`. */
+/* `localize`: yab's message catalog switch. `rk_yab_localize(1)` is the bare
+   command (the application's own catalog, which this port does not have),
+   rk_yab_localize_catalog() is `localize mime$` and
+   rk_yab_localize(0) is `localize stop`. An unknown signature is not an error:
+   the switch stays on and the keys stay as written. While it is on,
+   translate$() and menu translate$() look their keys up in the catalog.
+   Both calls return 1. */
+int rk_yab_localize(int on);
+int rk_yab_localize_catalog(const char *signature);
+
+/* `translate$(...)` and `menu translate$(...)`: the key looked up in the loaded
+   catalog, or the key itself when there is none. */
 const char *rk_yab_translate(const char *text);
 const char *rk_yab_menu_translate(const char *text);
 

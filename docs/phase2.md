@@ -207,6 +207,13 @@ like `rk_gui_save_png()`.
   view` loads any picture a translator reads and answers yab's codes; the `to`
   form (a rectangle to scale the picture into) needs six arguments and the
   interpreter's function dispatch stops at four, so it is a syntax error.
+* **Localization stops at the translation functions.** `localize`,
+  `localize mime$` and `localize stop` work, and `translate$()` and
+  `menu translate$()` read the catalog they load, but yab also puts every
+  window and widget label through that catalog (`_L()` in its interface
+  layer). RenkuBASIC ships no catalog, so a label keeps the text the program
+  wrote, and the widget translation is left for when a catalog exists to test
+  it with.
 * **The column box has no horizontal scrolling.** Haiku's `BColumnListView` is
   a private header, so the column box is a plain `BListView` that draws its own
   cells under its own header row; it scrolls vertically only, and a column
@@ -1963,3 +1970,56 @@ the bitmap route is not mirrored or shifted against the direct one.
 The rest of the run was green as before: build clean, CLI 40 passed 0 failed 2
 skipped, GUI 22 passed 0 failed 0 skipped, and the manual suite passed from
 m0100 through m0110.
+
+## Round 26: `str_replace$` and `localize`
+
+Two more yab tokens that a program could reach and this port could not: the
+string function `str_replace$` and the message-catalog switch `localize`. Both
+now parse and run. The grammar still has its six shift/reduce conflicts.
+
+**`str_replace$(text$, search$, replacement$)`** is yab's replacement function
+(`function.c`, `replaceWordInText`, added 2020.12.02). Its rule is the same as
+yabasic's `replace$`: every occurrence, left to right, and what was inserted is
+not scanned again, so `str_replace$("aaaa", "aa", "b")` is `bb` rather than
+`bbb`. It is therefore the same code path as `replace$`, with the new name as
+an alias; a program that spelled it yab's way used to be a syntax error. One
+difference is deliberate: yab's helper returns a null pointer when the search
+string is empty, which would hand a null string to the rest of the program, and
+RenkuBASIC returns the text unchanged instead, exactly as `replace$` does. That
+is recorded here and in the test.
+
+**`localize`** is yab's switch for Haiku message catalogs, in the three forms
+its ChangeLog gives: `localize` (the application's own catalog), `localize
+mime$` (the catalog registered for that signature) and `localize stop` (switch
+it off and forget the catalog). The command turns the switch on, `localize
+mime$` loads a `BCatalog` for the signature with the user's preferred language,
+and `translate$()`/`menu translate$()` look their keys up in it while it is on.
+`menu translate$()` splits a menu key on `:`, translating each part, which is
+what yab does so that a menu built from translated heads and items keeps its
+divided name. An unknown signature is not an error: the switch stays on and the
+keys stay as written, as in yab, which also prints `NOK` there — this port
+stays quiet instead.
+
+What this round does **not** do: yab also puts every widget label through the
+same catalog (`_L()` in its interface layer). RenkuBASIC translates only what
+the two translation functions return, so a catalog would change `translate$()`
+but not the text on a button. That is in the gaps list rather than hidden.
+
+The tests are `tests/cli/c053-str-replace.yab` and
+`tests/cli/c054-localize.yab`. The first pins the replacement rules: every
+occurrence, no match, delete, grow, whole words, no overlapping match,
+case sensitivity, the empty search, and escapes on both sides. The second pins
+that all three `localize` forms run, that an unregistered signature is not an
+error, that the switch works inside a loop, and that `translate$()` and `menu
+translate$()` answer the key itself with the switch on and off — which is all a
+catalog-less port can promise.
+
+Checked here (Linux, no app_server and no catalogs): bison regenerated with
+exit 0 and still six shift/reduce conflicts, flex regenerated, the checked-in
+`src/bison.c`, `src/bison.h` and `src/flex.c` rebuilt, `rk_yab.cpp`
+syntax-checked against the Haiku headers, the local stub build remade, both new
+tests pass and report 0 possible compatibility problems under `--check`, and
+the CLI suite is unchanged at 35 passed, 0 failed, 9 skipped (the two new tests
+need `peek$("os")` to say Haiku, so the local stub skips them; run by hand
+against the stub they exit 0). Only Haiku can show that `BCatalog` loads a real
+catalog, and only a machine with one installed can show a translation.

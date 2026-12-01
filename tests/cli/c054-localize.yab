@@ -1,0 +1,51 @@
+// RenkuBASIC CLI test: localize
+// Derived from: yab 1.8.3 yabasic.bison (tLOCALIZE) and
+//               documentation/ChangeLog.txt: "reorganized localization
+//               commands are now: LOCALIZE mime$, LOCALIZE STOP, LOCALIZE,
+//               TRANSLATE$ and MENU TRANSLATE$".
+//
+// `localize` turns yab's message catalogs on with the application's own
+// catalog, `localize mime$` loads the catalog registered for that signature,
+// and `localize stop` turns the switch off again. RenkuBASIC ships no catalog,
+// so every key comes back as written -- which is also what yab returns for a
+// key its catalog does not know. What this test pins is that all three forms
+// run, that an unregistered signature is not an error, and that translate$()
+// and menu translate$() keep answering the key with the switch on and off.
+//
+// @requires: renkubasic
+
+import harness
+
+// With no catalog loaded the key is the translation, as in yab.
+assert_str$(translate$("Quit"), "Quit", "translate$ with no catalog")
+
+// The bare command turns the switch on; an unknown key stays as written.
+localize
+assert_str$(translate$("Quit"), "Quit", "translate$ after localize")
+assert_str$(menu translate$("File:Quit"), "File:Quit", "menu translate$ after localize")
+
+// A signature nobody registered loads no catalog and is not an error.
+localize "application/x-vnd.renkubasic-no-such-catalog"
+assert_str$(translate$("Quit"), "Quit", "translate$ after an unknown signature")
+assert_str$(menu translate$("File:Open"), "File:Open", "menu translate$ after an unknown signature")
+
+// An empty signature is the bare command: the application's own catalog.
+localize ""
+assert_str$(translate$("Quit"), "Quit", "translate$ after an empty signature")
+
+// `localize stop` turns it off again; the key answers the same either way.
+localize stop
+assert_str$(translate$("Quit"), "Quit", "translate$ after localize stop")
+assert_str$(menu translate$("a:b:c"), "a:b:c", "menu translate$ keeps every part")
+localize stop
+assert_str$(translate$("Quit"), "Quit", "localize stop twice")
+
+// The switch is a statement, so it fits where any command fits.
+for i = 1 to 2
+  localize
+next i
+assert_str$(translate$("Ok"), "Ok", "localize inside a loop")
+localize stop
+
+print "c054 done"
+exit 0

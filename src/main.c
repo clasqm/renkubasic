@@ -1348,6 +1348,9 @@ static void initialize(void)
   cexplanation[cYABTABADD] = "YABTABADD";
   cexplanation[cYABTABSET] = "YABTABSET";
   cexplanation[cYABALERT] = "YABALERT";
+  cexplanation[cYABLOCALIZE] = "YABLOCALIZE";
+  cexplanation[cYABLOCALIZEON] = "YABLOCALIZEON";
+  cexplanation[cYABLOCALIZESTOP] = "YABLOCALIZESTOP";
   cexplanation[cYABSOUNDSTOP] = "YABSOUNDSTOP";
   cexplanation[cYABSOUNDWAIT] = "YABSOUNDWAIT";
   cexplanation[cYABMEDIASOUNDSTOP] = "YABMEDIASOUNDSTOP";
@@ -1514,6 +1517,7 @@ static void initialize(void)
   fexplanation[fTRIM] = "TRIM";
   fexplanation[fSTRING] = "STRING";
   fexplanation[fREPLACE] = "REPLACE";
+  fexplanation[fSTR_REPLACE] = "STR_REPLACE";
   fexplanation[fCHR] = "CHR";
   fexplanation[fBITNOT] = "BITNOT";
   fexplanation[fONEARGS] = "ONEARGS";
@@ -2096,6 +2100,9 @@ static void run_it()
       case cYABOPTIONCOLOUR:
       case cYABTOOLTIP:
       case cYABALERT:
+      case cYABLOCALIZE:
+      case cYABLOCALIZEON:
+      case cYABLOCALIZESTOP:
       case cYABSOUNDSTOP:
       case cYABSOUNDWAIT:
       case cYABMEDIASOUNDSTOP:
