@@ -2089,12 +2089,12 @@ translates into characters: a Control or Option combination arrives as a
 control character or an accent, or as `B_UNMAPPED_KEY_DOWN`, and none of those
 reach the lookup. So `"cs"` and `"oa"` never fire -- the same wall yab
 documents for the menu combinations "SO", "SC" and "SCO" -- while `"s"` is
-Alt+S and `"ss"` is Shift+Alt+S, since the Command key is the Alt key on a
-Haiku PC keyboard.
+Command+S and `"ss"` is Shift+Command+S, where Command is whichever key the
+active keymap maps to it -- Alt on a stock Haiku keymap.
 
 The level of key detection this version aims at is therefore yab's own: 7-bit
 ASCII characters, the function keys, and the named keys such as ESC and DEL,
-with Command (Alt) and Shift+Command reaching the menus and `shortcut`.
+with Command and Shift+Command reaching the menus and `shortcut`.
 Everything beyond that -- UTF-8 input, media keys, and the Control and Option
 combinations -- is out of scope for now. The place for it is a future `GETKEY$`
 keyword that reads `B_UNMAPPED_KEY_DOWN` and the keymap directly, rather than
@@ -2142,8 +2142,15 @@ passes the modifiers through unchanged, so Haiku makes every shortcut a
 Command+key one, and only the subset of key presses that the keymap turns into
 characters can reach the shortcut lookup at all. Command is part of that
 subset; Control and Option are not. The registration is back to yab's, and
-`m0112` now asks for Alt+S and Shift+Alt+S, prints "both shortcuts fired" when
-they both arrive, and names the one that did not otherwise.
+`m0112` now asks for Command+S and Shift+Command+S, prints "both shortcuts
+fired" when they both arrive, and names the one that did not otherwise. That
+run came back green: `message: [save|]`, `message: [save all|]`, then
+`rk_sc_done|`, `both shortcuts fired`, exit 0. So a yab shortcut is a
+Command+key shortcut on Haiku, its text arrives in `message$` with no window
+name in front, and the modifier letters are read the way yab reads them.
 
-Still to show on Haiku: that Alt+S and Shift+Alt+S print `save` and `save all`,
-and that a plain S, Ctrl+S and Option+S print nothing.
+The transcript of that run still shows the old prompt line, "press Cmd+S", so
+it was built from `6723492`; `rk_yab.cpp` has not changed since, and the only
+later edits are the wording of the test and of these notes. The test now leaves
+the key unnamed, since Command is set in the Keymap preference and is not
+necessarily the key labelled Alt on a given machine.

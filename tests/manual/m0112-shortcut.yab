@@ -15,7 +15,8 @@
 // Only Command presses can fire, and that is yab's own behaviour. yab hands
 // the modifier letters to BWindow::AddShortcut() unchanged and Haiku completes
 // them with B_COMMAND_KEY, so a shortcut is a menu-style Command+key shortcut
-// (on a Haiku PC keyboard the Command key is the Alt key);
+// (the Command key is whichever key the Keymap preference maps to Command,
+// Alt on a stock Haiku keymap);
 // yab's documentation calls it "comparable to the shortcuts used in menus" and
 // notes that command -X, -C, -V, -A, -W and -Q are not available. Haiku also
 // looks shortcuts up only for the subset of key presses the keymap turns into
@@ -25,11 +26,11 @@
 // the menu combinations "SO", "SC" and "SCO".
 //
 // A human must confirm:
-//   * Alt+S prints `message: [save|]`
-//   * Shift+Alt+S prints `message: [save all|]`
+//   * Command+S prints `message: [save|]`
+//   * Shift+Command+S prints `message: [save all|]`
 //   * after both the program prints "both shortcuts fired", or a "missing:"
 //     line naming the one that did not
-//   * Ctrl+S, the Option key (Windows key) plus S, and a plain S print nothing
+//   * a plain S and Shift+S print nothing
 //   * "Done" closes the window and the program prints "m0112 done", exit 0
 
 // @requires: gui
@@ -40,15 +41,15 @@ layout "left, top", "rk_sc_win"
 
 view 10, 10 to 449, 139, "rk_sc_view", "rk_sc_win"
 draw set "bgcolor", 235, 235, 235, "rk_sc_view"
-draw text 10, 10, "Alt+S        -> save", "rk_sc_view"
-draw text 10, 40, "Shift+Alt+S  -> save all", "rk_sc_view"
-draw text 10, 70, "plain S, Ctrl+S and Option+S do nothing:", "rk_sc_view"
-draw text 10, 100, "Haiku only intercepts Command (Alt) presses", "rk_sc_view"
+draw text 10, 10, "Command+S        -> save", "rk_sc_view"
+draw text 10, 40, "Shift+Command+S  -> save all", "rk_sc_view"
+draw text 10, 70, "plain S and Shift+S do nothing:", "rk_sc_view"
+draw text 10, 100, "Haiku only intercepts the Command key", "rk_sc_view"
 draw flush "rk_sc_view"
 
 // The last character of each key string is the key; the letters before it are
-// the modifiers, in any order, as yab reads them. Command (Alt) comes from
-// Haiku, not from the string.
+// the modifiers, in any order, as yab reads them. Command comes from the
+// keymap, not from the string.
 shortcut "rk_sc_view", "s", "save"
 shortcut "rk_sc_view", "ss", "save all"
 
@@ -57,7 +58,7 @@ button 10, 170 to 200, 200, "rk_sc_done", "Done", "rk_sc_win"
 seen_save = false
 seen_all = false
 
-print "press Alt+S and Shift+Alt+S, then Done"
+print "press Command+S and Shift+Command+S, then Done"
 
 running = true
 while running
@@ -82,10 +83,10 @@ if seen_save and seen_all then
   print "both shortcuts fired"
 else
   if not seen_save then
-    print "missing: Alt+S"
+    print "missing: Command+S"
   endif
   if not seen_all then
-    print "missing: Shift+Alt+S"
+    print "missing: Shift+Command+S"
   endif
 endif
 
