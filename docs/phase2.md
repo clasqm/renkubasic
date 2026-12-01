@@ -207,6 +207,16 @@ like `rk_gui_save_png()`.
   view` loads any picture a translator reads and answers yab's codes; the `to`
   form (a rectangle to scale the picture into) needs six arguments and the
   interpreter's function dispatch stops at four, so it is a syntax error.
+* **There is no `draw svg`, and this version will not get one.** yab's
+  `draw svg x1, y1 to x2, y2, file$, view$` is the only command on the remaining
+  list that needs a library the build does not otherwise want: Haiku's libsvg
+  and its `BSVGView`, which yab itself only compiles when `LIBBSVG` is defined
+  (`yab/yab-1.8.3/config.h` leaves it off, so yab ships without it too). It is
+  held back deliberately: a vector format is a later-version question, and if
+  RenkuBASIC gets one it should be Haiku's own HVIF rather than SVG.
+  `BIconUtils::GetVectorIcon()` renders an HVIF icon into a `BBitmap` with no
+  added dependency, and the icon calls already go that way. Until a later
+  version takes that on, `draw svg` is a syntax error and not a silent no-op.
 * **Localization stops at the translation functions.** `localize`,
   `localize mime$` and `localize stop` work, and `translate$()` and
   `menu translate$()` read the catalog they load, but yab also puts every
@@ -2350,5 +2360,10 @@ no possible compatibility problems under `--check` and the other two report only
 the standing `instr()` warning, and the CLI suite is 39 passed, 0 failed, 10
 skipped. The lists themselves can only be read on Haiku: the stub's two
 languages and two zones are not the machine's.
+
+The seventh slice of the plan, `svg`, is dropped from this version: it is the
+only command that would make the build require a library it does not otherwise
+use, and a vector format, if RenkuBASIC takes one on, should be Haiku's HVIF in
+a later version. The gaps list has the reasoning.
 
 Next slice: `arrayerase` and `draw polygon2`.
