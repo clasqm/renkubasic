@@ -7514,9 +7514,15 @@ int rk_yab_shortcut(const char *view_name, const char *key,
   }
   BMessage *message = new BMessage(kYabShortcutMessage);
   message->AddString("shortcut", text ? text : "");
+  /* Haiku turns a shortcut's modifiers into B_COMMAND_KEY ones unless
+     B_NO_COMMAND_KEY is among them, and a key press is then matched against
+     the command-key form only while Command is held. yab passes the modifiers
+     alone, so its shortcuts never fire on Haiku: "cs" is stored as
+     Command+Control+S. Asking for no command key makes control-S match
+     control-S and a bare "q" match q, which is what the program asked for. */
   /* yab ignores the result of AddShortcut(), and a key the window already
      uses is no reason to stop the program. */
-  window->AddShortcut(key[length - 1], modifiers, message);
+  window->AddShortcut(key[length - 1], modifiers | B_NO_COMMAND_KEY, message);
   window->Unlock();
   return 1;
 }

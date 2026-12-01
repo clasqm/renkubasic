@@ -16,10 +16,12 @@
 //   * Ctrl+S prints `message: [save|]`
 //   * Ctrl+Shift+S prints `message: [save all|]`
 //   * Option+A prints `message: [option a|]`
-//   * Q (no modifier) prints `message: [plain q|]`
-//   * the shortcut works while the pointer is anywhere in the window, and the
-//     letters alone never reach the view as typed text
-//   * "Done" closes the window and the program prints "m0112 done", exit 0
+//   * Q (no modifier) prints `message: [plain q|]`, and no `q` reaches the
+//     view as typed text -- Haiku only does that for a shortcut asked for with
+//     B_NO_COMMAND_KEY, see src/yabcompat/rk_yab.cpp
+//   * after pressing all four the program says "all four shortcuts fired"
+//   * "Done" closes the window and the program prints "m0112 done", exit 0;
+//     if a shortcut did not fire the program names it on a "missing:" line
 
 // @requires: gui
 // @timeout: 300
@@ -44,6 +46,11 @@ shortcut "rk_sc_view", "q", "plain q"
 
 button 10, 170 to 200, 200, "rk_sc_done", "Done", "rk_sc_win"
 
+seen_ctrl = false
+seen_shift = false
+seen_option = false
+seen_plain = false
+
 print "press Ctrl+S, Ctrl+Shift+S, Option+A and Q, then Done"
 
 running = true
@@ -51,6 +58,18 @@ while running
   msg$ = message$
   if msg$ <> "" then
     print "message: [", msg$, "]"
+    if instr(msg$, "save|") > 0 then
+      seen_ctrl = true
+    endif
+    if instr(msg$, "save all|") > 0 then
+      seen_shift = true
+    endif
+    if instr(msg$, "option a|") > 0 then
+      seen_option = true
+    endif
+    if instr(msg$, "plain q|") > 0 then
+      seen_plain = true
+    endif
     if instr(msg$, "rk_sc_done|") > 0 or instr(msg$, "rk_sc_win:_QuitRequested|") > 0 then
       running = false
     endif
@@ -59,5 +78,23 @@ while running
 wend
 
 window close "rk_sc_win"
+
+if seen_ctrl and seen_shift and seen_option and seen_plain then
+  print "all four shortcuts fired"
+else
+  if not seen_ctrl then
+    print "missing: Ctrl+S"
+  endif
+  if not seen_shift then
+    print "missing: Ctrl+Shift+S"
+  endif
+  if not seen_option then
+    print "missing: Option+A"
+  endif
+  if not seen_plain then
+    print "missing: Q"
+  endif
+endif
+
 print "m0112 done"
 exit 0

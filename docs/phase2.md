@@ -2079,6 +2079,13 @@ Two pieces of yab behaviour are kept deliberately. An unknown key string is not
 checked against the keyboard layout, exactly as in yab, so a key Haiku cannot
 type simply never fires. And `AddShortcut()`'s result is ignored: a key already
 used by the window is no reason to stop the program, which is what yab does.
+One thing is *not* yab's. yab hands the modifiers to
+`BWindow::AddShortcut()` as they are, and Haiku completes them with
+`B_COMMAND_KEY` unless `B_NO_COMMAND_KEY` is among them, while it matches a key
+press against the command-key form only while Command is held. A shortcut
+registered the way yab registers one therefore never fires on Haiku, and
+control-S is really Command+Control+S. This port adds `B_NO_COMMAND_KEY`, which
+is public in `InterfaceDefs.h`, so `"cs"` is control-S and `"q"` is q.
 
 The tests are `tests/cli/c055-launch.yab` and one manual test each:
 `tests/manual/m0111-launch.yab` and `tests/manual/m0112-shortcut.yab`. The CLI
@@ -2101,3 +2108,27 @@ so the stub skips it). Both manual tests pass `--check` apart from yabasic's
 standing `instr()` version warning, which `g0121` also produces. Only Haiku can
 show that Tracker opens, that a file reaches its preferred application, and
 that a shortcut fires.
+
+## Round 27 on Haiku
+
+The build was clean, the CLI suite 43 passed, 0 failed, 2 skipped (`c055-launch`
+is no longer skipped), the GUI suite 22 passed, and `m0100` to `m0110` passed
+again with the new ranges.
+
+`launch` works: `m0111` put Tracker in front of the test window on
+`/boot/home`, which the transcript shows as `rk_launch_win:_Deactivated` and
+`_Activated` around it, opened the text file through its handler the same way,
+and stayed quiet for the missing path.
+
+`shortcut` did not work. `m0112` printed the window activating and then `Done`,
+and not one of the four shortcut messages, although all four were pressed. That
+is the defect described above: Haiku stored each shortcut as a command-key one,
+and only Command matches those. The fix is `B_NO_COMMAND_KEY` in
+`rk_yab_shortcut()`. `m0112` now also counts the four messages and prints
+"all four shortcuts fired", or a `missing:` line naming the ones that did not
+fire, so the next run says which case is broken instead of leaving it to the
+eye.
+
+Still to show on Haiku, with this fix in: that Ctrl+S, Ctrl+Shift+S, Option+A
+and a bare Q each print their message, and that the letters do not reach the
+view as typed text.
