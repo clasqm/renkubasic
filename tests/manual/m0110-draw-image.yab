@@ -1,0 +1,72 @@
+// RenkuBASIC manual test: draw image
+// Derived from: yab 1.8.3 YabInterface.cpp, YabInterface::DrawImage().
+//
+// Run with:  tests/run-tests.sh --suite manual --filter m0110
+//
+// `draw image x, y, file, view` loads a picture file with the translation kit
+// and draws it into a view, a canvas or a bitmap. tests/gui/g0124 already checks
+// the codes it answers, but it closes its window as soon as its assertions pass,
+// so nobody gets a look at the picture. This program draws the same file twice
+// and waits for "Done".
+//
+// A human must confirm:
+//   * the left view ("direct") shows rk-draw-image.png at 10,30, on a pale grey
+//     background: a thin black frame, six vertical bands above alternating white
+//     and black bars, and a magenta square in the bars
+//   * the right view ("via bitmap") shows the same picture at the same place and
+//     the same size; it went through `bitmap` and `draw bitmap` instead of a view
+//   * neither picture is stretched, clipped, sideways or upside down
+//   * "Done" closes the window and the program prints "m0110 done", exit 0
+
+// @requires: gui
+// @data: fixtures/rk-draw-image.png
+// @timeout: 300
+
+window open 150, 150 to 690, 470, "rk_img_win", "RenkuBASIC draw image"
+layout "left, top", "rk_img_win"
+
+view 10, 10 to 269, 209, "rk_img_left", "rk_img_win"
+view 280, 10 to 539, 209, "rk_img_right", "rk_img_win"
+
+draw set "bgcolor", 235, 235, 235, "rk_img_left"
+draw set "bgcolor", 235, 235, 235, "rk_img_right"
+draw text 10, 8, "direct", "rk_img_left"
+draw text 10, 8, "via bitmap", "rk_img_right"
+draw flush "rk_img_left"
+draw flush "rk_img_right"
+
+print "the picture is ", bfilesize("rk-draw-image.png"), " bytes"
+
+// Straight into a view.
+left = draw image 10, 30, "rk-draw-image.png", "rk_img_left"
+print "draw image into a view: ", left
+draw flush "rk_img_left"
+
+// The same picture through a bitmap, then blitted to the right-hand view.
+bitmap 130, 100, "rk_img_bmp"
+into = draw image 0, 0, "rk-draw-image.png", "rk_img_bmp"
+print "draw image into a bitmap: ", into
+draw bitmap 10, 30, "rk_img_bmp", "alpha", "rk_img_right"
+draw flush "rk_img_right"
+
+button 10, 220 to 110, 250, "rk_img_done", "Done", "rk_img_win"
+
+print "compare the two views, then press Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [" + msg$ + "]"
+  endif
+  if msg$ = "rk_img_done|" or msg$ = "rk_img_win:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+bitmap remove "rk_img_bmp"
+sleep 0.1
+window close "rk_img_win"
+print "m0110 done"
+exit 0

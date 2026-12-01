@@ -1912,3 +1912,34 @@ assertions pass, which is too quick to watch, so the picture is confirmed by the
 returned codes and by the files the test captures, not by eye. A manual test
 that leaves the window up until a button is pressed, in the m01xx style, would
 cover the look of it.
+
+## Round 25: looking at `draw image`
+
+Round 24 settled that `draw image` answers yab's codes, but not that the picture
+looks right, and the run showed why: `g0124` closes its window as soon as its
+assertions pass, which is too quick for anyone to watch. `m0110-draw-image.yab`
+is the manual counterpart. It draws the same picture twice, once straight into a
+view and once through `bitmap` followed by `draw bitmap`, and waits for **Done**,
+so the two routes can be compared side by side on screen for as long as it takes.
+
+The picture is a new fixture, `tests/fixtures/rk-draw-image.png`, copied next to
+the program by the runner's `@data:` line. A shipped file rather than a capture
+of the program's own view: `g0124` can capture one because it only needs a PNG
+that some translator reads, but a person checking the result has to know what
+the picture should look like. The fixture is 120 by 90 and built to fail
+visibly: a thin black frame, six vertical colour bands over alternating white
+and black bars, and a magenta square in the bars, so a picture that is
+stretched, clipped, sideways, upside down or off by a few pixels looks wrong
+rather than merely different.
+
+The views are pale grey and label themselves `direct` and `via bitmap`; the
+picture sits at 10,30 in both, 120 by 90, with room around it to show whether it
+landed where it was asked to. Clicking Done, or closing the window, ends the
+program with `m0110 done`.
+
+Checked here (Linux, no app_server): no source file changed, so the grammar is
+untouched and still has six shift/reduce conflicts; `--check` reports 0 possible
+problems for the new test; run against the stub bridges it prints the fixture's
+276 bytes, answers 0 for the view and 0 for the bitmap, and then waits for a
+button, which is where the timeout killed it. What only Haiku can show is the
+picture itself.

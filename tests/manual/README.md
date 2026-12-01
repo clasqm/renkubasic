@@ -20,6 +20,7 @@ ends because you closed its window passes, and a program that crashes fails.
 | `m0101-filepanel-popupmenu.yab` | Load file, Save file, Popup, then close the window | panels open on `/boot/home`, cancelling changes nothing, the chosen file/menu entry is shown |
 | `m0102-widget-messages.yab` | use every widget, type into the text control | each action prints a message in the view; the text format matches yab 1.8.3; closing ends the program |
 | `m0103-audio.yab` | listen to the seven steps it prints | the WAV plays once, loops, pauses, resumes and stops; the MP3 plays through the media kit |
+| `m0110-draw-image.yab` | compare the two views, then press Done | both views show `tests/fixtures/rk-draw-image.png` at the same place and size: black frame, six colour bands, white and black bars, a magenta square; the right view went through a bitmap, the left is a direct `draw image` |
 
 ## Why these are separate
 
