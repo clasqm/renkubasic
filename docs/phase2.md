@@ -1943,3 +1943,23 @@ problems for the new test; run against the stub bridges it prints the fixture's
 276 bytes, answers 0 for the view and 0 for the bitmap, and then waits for a
 button, which is where the timeout killed it. What only Haiku can show is the
 picture itself.
+
+## Round 25 on Haiku
+
+`m0110` was run on Haiku with `--suite manual --filter m0110 --verbose`, and it
+passes. The program printed the fixture's 276 bytes, answered 0 for the view and
+0 for the bitmap, printed `compare the two views, then press Done`, and the
+window stayed up through the activation it took to reach the button; Done ended
+it with `m0110 done`.
+
+Watching it settle the thing Round 24 could not: the picture looks right in both
+views, and looks the same in both. The black frame is complete on all four
+sides, the six vertical colour bands are in order and meet the bars without a
+gap, the bars alternate white and black, and the magenta square sits clear of
+the frame, a little left of centre, at the same place and size in the `direct`
+view and in the `via bitmap` view. No stretching, no clipping, no offset, and
+the bitmap route is not mirrored or shifted against the direct one.
+
+The rest of the run was green as before: build clean, CLI 40 passed 0 failed 2
+skipped, GUI 22 passed 0 failed 0 skipped, and the manual suite passed from
+m0100 through m0110.
