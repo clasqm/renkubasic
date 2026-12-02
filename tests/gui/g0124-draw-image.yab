@@ -3,11 +3,14 @@
 //               createimage().
 //
 // `draw image x, y, file, view` loads a picture file with the translation kit
-// and draws it into a view or into a bitmap. It answers yab's own codes instead
-// of raising an error: 0 when the picture was drawn, 1 when the file cannot be
-// opened, 2 with no translator roster, 3 when no translator reads the file and
-// 4 when the translated bitmap cannot be detached. A yab program tests that
-// number, so a missing file is not a program failure.
+// and draws it into a view or into a bitmap. `draw image x1, y1 to x2, y2,
+// file, view` draws the same picture stretched into the rectangle; a right or
+// bottom of -1 keeps the aspect ratio, and both -1 draw it at its own size.
+// Both forms answer yab's own codes instead of raising an error: 0 when the
+// picture was drawn, 1 when the file cannot be opened, 2 with no translator
+// roster, 3 when no translator reads the file and 4 when the translated bitmap
+// cannot be detached. A yab program tests that number, so a missing file is
+// not a program failure.
 //
 // Every value is printed as it is read, so a run that stops partway says which
 // call stopped it.
@@ -51,10 +54,35 @@ screenshot 0, 0 to 359, 159, "rk-image-bitmap.png"
 assert_true(bfilesize("rk-image-bitmap.png") > 100, "the bitmap was captured")
 print "step: drawn into a bitmap"
 
+// The `to` form stretches the whole picture into the rectangle it names.
+stretched = draw image 0, 0 to 159, 79, "rk-image.png", "rk_img_dst"
+print "draw image to a rectangle: ", stretched
+assert_eq(stretched, 0, "the scaling form reports success with 0")
+draw flush "rk_img_dst"
+screenshot 0, 0 to 359, 159, "rk-image-rect.png"
+assert_true(bfilesize("rk-image-rect.png") > 100, "the rectangle was captured")
+print "step: stretched into a rectangle"
+
+// -1 keeps the aspect ratio: a right of -1 follows the height, a bottom of -1
+// the width, and both -1 draw the picture at its own size from x1, y1.
+aspect_height = draw image 0, 80 to -1, 159, "rk-image.png", "rk_img_dst"
+print "draw image with x2 = -1: ", aspect_height
+assert_eq(aspect_height, 0, "a right of -1 keeps the aspect ratio")
+aspect_width = draw image 0, 0 to 159, -1, "rk-image.png", "rk_img_dst"
+print "draw image with y2 = -1: ", aspect_width
+assert_eq(aspect_width, 0, "a bottom of -1 keeps the aspect ratio")
+native = draw image 10, 10 to -1, -1, "rk-image.png", "rk_img_dst"
+print "draw image with both -1: ", native
+assert_eq(native, 0, "both -1 draw the picture at its own size")
+print "step: aspect ratios kept"
+
 // A file no translator can open answers 1 and draws nothing.
 missing = draw image 0, 0, "rk-no-such-image.png", "rk_img_dst"
 print "draw image of a missing file: ", missing
 assert_eq(missing, 1, "a file that cannot be opened answers 1")
+missing_rect = draw image 0, 0 to 10, 10, "rk-no-such-image.png", "rk_img_dst"
+print "scaling form of a missing file: ", missing_rect
+assert_eq(missing_rect, 1, "the scaling form answers 1 too")
 
 bitmap remove "rk_img_bmp"
 sleep 0.1

@@ -7279,25 +7279,12 @@ int rk_yab_bitmap_remove(const char *id) {
   return 0;
 }
 
-/* yab's `draw image x, y, file, view`. The picture is read by the translation
-   kit, which is the same path `screenshot` writes with, and drawn with
-   B_OP_ALPHA, as yab draws it. The answer is yab's own: 0 when the picture was
-   drawn, 1 when the file cannot be opened, 2 with no roster, 3 when no
-   translator reads the file and 4 when the bitmap cannot be detached. A yab
-   program tests that number, so a file it cannot read is not a runtime error.
-   A name no view or bitmap answers to is an error, as it is in yab. */
-int rk_yab_draw_image(double x, double y, const char *file,
-                      const char *target_name) {
-  clear_error();
-  YabView *view = find_view(target_name);
-  YabBitmap *bitmap = view ? NULL : find_bitmap(target_name);
-
-  if (!view && !bitmap) {
-    snprintf(g_error, sizeof(g_error),
-             "draw image: view '%s' does not exist",
-             target_name ? target_name : "");
-    return 0;
-  }
+/* Decode a picture file for either `draw image` form. The answer is yab's
+   code: 0 with *picture set, 1 when the file cannot be opened, 2 with no
+   roster, 3 when no translator reads the file and 4 when the bitmap cannot be
+   detached. */
+static int load_picture(const char *file, BBitmap **picture) {
+  *picture = NULL;
   BFile image(file ? file : "", B_READ_ONLY);
   if (image.InitCheck() != B_OK) {
     return 1;
@@ -7311,16 +7298,20 @@ int rk_yab_draw_image(double x, double y, const char *file,
       B_OK) {
     return 3;
   }
-  BBitmap *picture = NULL;
-  if (stream.DetachBitmap(&picture) != B_OK || !picture) {
+  if (stream.DetachBitmap(picture) != B_OK || !*picture) {
     return 4;
   }
+  return 0;
+}
 
+/* Draw a decoded picture into a view or a bitmap, in place, as yab does. */
+static void draw_picture_at(YabView *view, YabBitmap *bitmap, BBitmap *picture,
+                            BPoint point) {
   if (view) {
     view->canvas->Lock();
     drawing_mode previous = view->view->DrawingMode();
     view->view->SetDrawingMode(B_OP_ALPHA);
-    view->view->DrawBitmap(picture, BPoint((float)x, (float)y));
+    view->view->DrawBitmap(picture, point);
     view->view->SetDrawingMode(previous);
     view->view->Sync();
     view->canvas->Unlock();
@@ -7330,12 +7321,109 @@ int rk_yab_draw_image(double x, double y, const char *file,
     if (canvas) {
       drawing_mode previous = canvas->DrawingMode();
       canvas->SetDrawingMode(B_OP_ALPHA);
-      canvas->DrawBitmap(picture, BPoint((float)x, (float)y));
+      canvas->DrawBitmap(picture, point);
       canvas->SetDrawingMode(previous);
       canvas->Sync();
     }
     bitmap->bitmap->Unlock();
   }
+}
+
+/* The same, stretched into a rectangle: DrawBitmap with a destination frame
+   scales the whole picture into it. */
+static void draw_picture_in(YabView *view, YabBitmap *bitmap, BBitmap *picture,
+                           BRect destination) {
+  if (view) {
+    view->canvas->Lock();
+    drawing_mode previous = view->view->DrawingMode();
+    view->view->SetDrawingMode(B_OP_ALPHA);
+    view->view->DrawBitmap(picture, destination);
+    view->view->SetDrawingMode(previous);
+    view->view->Sync();
+    view->canvas->Unlock();
+  } else {
+    bitmap->bitmap->Lock();
+    BView *canvas = bitmap->bitmap->ChildAt(0);
+    if (canvas) {
+      drawing_mode previous = canvas->DrawingMode();
+      canvas->SetDrawingMode(B_OP_ALPHA);
+      canvas->DrawBitmap(picture, destination);
+      canvas->SetDrawingMode(previous);
+      canvas->Sync();
+    }
+    bitmap->bitmap->Unlock();
+  }
+}
+
+/* yab's `draw image x, y, file, view`. The picture is read by the translation
+   kit, which is the same path `screenshot` writes with, and drawn with
+   B_OP_ALPHA, as yab draws it. The answer is yab's own: 0 when the picture was
+   drawn, 1 when the file cannot be opened, 2 with no roster, 3 when no
+   translator reads the file and 4 when the bitmap cannot be detached. A yab
+   program tests that number, so a file it cannot read is not a runtime error.
+   A name no view or bitmap answers to is an error, as it is in yab. */
+int rk_yab_draw_image(double x, double y, const char *file,
+                      const char *target_name) {
+  clear_error();
+  YabView *view = find_view(target_name);
+  YabBitmap *bitmap = view ? NULL : find_bitmap(target_name);
+  BBitmap *picture;
+  int code;
+
+  if (!view && !bitmap) {
+    snprintf(g_error, sizeof(g_error),
+             "draw image: view '%s' does not exist",
+             target_name ? target_name : "");
+    return 0;
+  }
+  code = load_picture(file, &picture);
+  if (code != 0) {
+    return code;
+  }
+  draw_picture_at(view, bitmap, picture, BPoint((float)x, (float)y));
+  delete picture;
+  return 0;
+}
+
+/* yab's scaling form, `draw image x1, y1 to x2, y2, file, view`. The rectangle
+   is the destination frame; a right or bottom of -1 keeps the aspect ratio
+   from the other side, and both -1 draw the picture at its own size from
+   x1,y1, the same sentinels `draw bitmap` uses. The answer is yab's code, as
+   for the four-argument form. */
+int rk_yab_draw_image_rect(double x1, double y1, double x2, double y2,
+                           const char *file, const char *target_name) {
+  clear_error();
+  YabView *view = find_view(target_name);
+  YabBitmap *bitmap = view ? NULL : find_bitmap(target_name);
+  BBitmap *picture;
+  int code;
+
+  if (!view && !bitmap) {
+    snprintf(g_error, sizeof(g_error),
+             "draw image: view '%s' does not exist",
+             target_name ? target_name : "");
+    return 0;
+  }
+  code = load_picture(file, &picture);
+  if (code != 0) {
+    return code;
+  }
+
+  BRect source = picture->Bounds();
+  BRect destination((float)x1, (float)y1, (float)x2, (float)y2);
+  float width = source.Width();
+  float height = source.Height();
+
+  if (x2 == -1 && y2 == -1) {
+    destination.Set((float)x1, (float)y1, (float)x1 + width,
+                    (float)y1 + height);
+  } else if (x2 == -1) {
+    destination.right = (float)(x1 + width * ((y2 - y1) / height));
+  } else if (y2 == -1) {
+    destination.bottom = (float)(y1 + height * ((x2 - x1) / width));
+  }
+
+  draw_picture_in(view, bitmap, picture, destination);
   delete picture;
   return 0;
 }

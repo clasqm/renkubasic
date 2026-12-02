@@ -560,6 +560,13 @@ int rk_yab_bitmap_get_area(double x1, double y1, double x2, double y2,
    when no translator reads the file and 4 when the bitmap cannot be detached. */
 int rk_yab_draw_image(double x, double y, const char *file,
                       const char *view);
+/* `draw image x1, y1 to x2, y2, file, view`: the same picture, stretched into
+   the rectangle. A right or bottom of -1 keeps the aspect ratio from the other
+   side and both -1 draw it at its own size from x1,y1, as `draw bitmap` does.
+   The answer is yab's code, as for the four-argument form; an unknown view or
+   bitmap is still an error. */
+int rk_yab_draw_image_rect(double x1, double y1, double x2, double y2,
+                           const char *file, const char *view);
 /* `bitmap remove id`: frees the bitmap. */
 int rk_yab_bitmap_remove(const char *id);
 

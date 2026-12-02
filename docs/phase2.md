@@ -222,10 +222,15 @@ like `rk_gui_save_png()`.
   rule out of its own grammar, has no `tDRAG` token and leaves
   `BitmapDrag()` empty, so no yab program can use it and here it is a syntax
   error rather than a silent no-op.
-* **`draw image` covers yab's four-argument form.** `draw image x, y, file,
-  view` loads any picture a translator reads and answers yab's codes; the `to`
-  form (a rectangle to scale the picture into) needs six arguments and the
-  interpreter's function dispatch stops at four, so it is a syntax error.
+* **`draw image` covers both of yab's forms.** `draw image x, y, file, view`
+  loads any picture a translator reads and answers yab's codes; `draw image
+  x1, y1 to x2, y2, file, view` stretches the picture into the rectangle, with
+  a right or bottom of -1 keeping the aspect ratio and both -1 drawing it at
+  its own size, the same sentinels `draw bitmap` uses. The six arguments needed
+  two more pointers in the function dispatcher (`function()`), which otherwise
+  stops at four. The scaling form needs the keyword `to`: yab's grammar also
+  accepted a comma there through its `to:` rule, but the four-argument reading
+  wins that shift, so no yab program can use the comma.
 * **There is no `draw svg`, and this version will not get one.** yab's
   `draw svg x1, y1 to x2, y2, file$, view$` is the only command on the remaining
   list that needs a library the build does not otherwise want: Haiku's libsvg
@@ -2847,3 +2852,60 @@ Whether the two pages reach a printer is still unverified until the Haiku run
 with the virtual printer.
 
 Next slice unchanged: `draw image`'s scaling form.
+
+## Round 38: the m0115 fix on Haiku, and `draw image`'s scaling form
+
+The Haiku run of `cfb37a9` is green everywhere:
+
+```
+cli:                   48 passed, 0 failed, 2 skipped (ffi, pty)
+gui:                   22 passed, 0 failed
+manual m0115:          PASS
+```
+
+The manual run reports `graphics: available`, prints no printer dialog while
+the first page is drawn, and produces the two pages in the preview: page 1 with
+the line, the rectangle and "RenkuBASIC print server", page 2 with the circle.
+Both pages are scaled correctly and the job dialog appears at `close printer`,
+so the print-server path is verified end to end on Haiku (round 35's backend,
+round 37's window fix). The runner's graphics probe runs for the manual suite
+and correctly says available.
+
+**This slice: `draw image x1, y1 to x2, y2, file, view`.** yab implements the
+`to` form as its own function (`fDRAWIMAGE2`, six arguments) and its examples
+use it in expressions, `err = draw image 0,0 to 31,31, ...`, so it is an
+addition to the number functions rather than a statement. The interpreter's
+function dispatcher pops four arguments at most; the new case pops its two
+strings first and then falls through to the normal four. The picture loading,
+the translator codes and the error for an unknown view or bitmap are shared
+with the four-argument form through small helpers, so the two forms cannot
+drift apart.
+
+The scaling itself is yab's: the destination frame is stretched to, and a
+right or bottom of -1 keeps the aspect ratio from the other side (both -1 draw
+the picture at its own size from x1,y1). That is the same rule
+`draw bitmap x1, y1 to x2, y2, ...` already uses.
+
+**Grammar.** The rule is `tDRAW tIMAGE image_rect ',' string_expression ','
+string_expression`, where `image_rect: expression ',' expression tTO
+coordinates` is a rule of its own. Spelling the first pair inline as `expression
+',' expression` still left 53 shift/reduce conflicts, and taking it from
+`coordinates` left one: yab's `to:` rule also matches a comma, so after `draw
+image a, b` the parser could read the next comma either as the four-argument
+separator or as `to`. The rule therefore requires the keyword token `tTO`.
+That loses nothing: yab's comma reading loses the same shift, so no program can
+reach it. Bison 3.8.2 exits 0 under `%expect 6`, so the grammar is still at
+exactly six shift/reduce conflicts.
+
+Checked here (Linux, no app_server): `bison -d -l -t -v` regenerates
+`src/bison.c` and `src/bison.h` with exit 0 and six conflicts, and
+`gcc -fsyntax-only -DUNIX -Isrc` accepts `src/function.c` and `src/main.c` with
+the new dispatcher case. `tests/gui/g0124-draw-image.yab` now draws a stretched
+picture, the three -1 aspect cases and the scaling form of a missing file, and
+asserts the codes. The Haiku run of that test is the check that the pictures
+appear as expected; it has not been run yet.
+
+`draw image` was the last command slice the earlier rounds queued, so there is
+no next slice waiting behind it. What remains is deliberate: `draw svg` and
+`canvas drag` stay absent for the reasons in "Known gaps", and the wider
+`GETKEY$` belongs to a later version, as the phase-3 note already scopes.

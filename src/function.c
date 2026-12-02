@@ -374,7 +374,8 @@ void create_function(int type) /* create command 'function' */
 
 void function(struct command *cmd) /* performs a function */
 {
-  struct stackentry *stack, *a1 = NULL, *a2 = NULL, *a3 = NULL, *a4 = NULL;
+  struct stackentry *stack, *a1 = NULL, *a2 = NULL, *a3 = NULL, *a4 = NULL,
+      *a5 = NULL, *a6 = NULL;
   char *pointer, *ptr;
   double value;
   time_t datetime;
@@ -382,6 +383,13 @@ void function(struct command *cmd) /* performs a function */
   char *str, *str2, *str3;
 
   type = cmd->args;
+  /* yab's `draw image x1, y1 to x2, y2, file, view` is the one function with
+     six arguments; the generic count stops at four, so its two strings come
+     off the stack before the coordinates. */
+  if (type == fYABDRAWIMAGE2) {
+    a6 = pop(stSTRING_OR_NUMBER);
+    a5 = pop(stSTRING_OR_NUMBER);
+  }
   if (type > fTHREEARGS) {
     a4 = pop(stSTRING_OR_NUMBER);
   }
@@ -1019,6 +1027,13 @@ void function(struct command *cmd) /* performs a function */
   case fYABDRAWIMAGE:
     /* draw image x, y, file, view: yab's own codes, 0 when it was drawn. */
     value = rk_yab_draw_image(a1->value, a2->value, a3->pointer, a4->pointer);
+    rk_yab_check();
+    result = stNUMBER;
+    break;
+  case fYABDRAWIMAGE2:
+    /* draw image x1, y1 to x2, y2, file, view: the scaling form. */
+    value = rk_yab_draw_image_rect(a1->value, a2->value, a3->value,
+                                   a4->value, a5->pointer, a6->pointer);
     rk_yab_check();
     result = stNUMBER;
     break;

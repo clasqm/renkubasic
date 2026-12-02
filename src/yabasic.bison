@@ -718,6 +718,13 @@ arrayref: tSYMBOL '(' ')' {create_pusharrayref(dotify($1,FALSE),stNUMBERARRAYREF
 string_arrayref: tSTRSYM '(' ')' {create_pusharrayref(dotify($1,FALSE),stSTRINGARRAYREF);}
   ;
 
+/* `draw image`'s scaling form: both coordinate pairs, as one unit. It needs
+   the keyword `tTO`, not the `to` rule, which also matches a comma: with the
+   comma in play the parser could not tell this form from the four-argument one
+   after `draw image a, b`. yab's grammar allows the comma there, but its shift
+   on the four-argument reading means no program can use it. */
+image_rect: expression ',' expression tTO coordinates;
+
 coordinates: expression ',' expression
   ;
 
@@ -838,6 +845,7 @@ function: tSIN '(' expression ')' {create_function(fSIN);}
   | tDRAW tGET string_expression ',' string_expression {create_function(fYABDRAWGET);}
   | tDRAW tGET string_expression ',' string_expression ',' string_expression {create_function(fYABDRAWGETTEXT);}
   | tDRAW tIMAGE expression ',' expression ',' string_expression ',' string_expression %prec tARGUMENT {create_function(fYABDRAWIMAGE);}
+  | tDRAW tIMAGE image_rect ',' string_expression ',' string_expression %prec tARGUMENT {create_function(fYABDRAWIMAGE2);}
   | tBFILESIZE '(' string_expression ')' {create_function(fYABBFILESIZE);}
   ;
 

@@ -316,6 +316,7 @@ enum functions {
         fMID, fINSTR2, fRINSTR2, fSTR3, fREPLACE, fSTR_REPLACE, fYABDRAWGETTEXT, fYABCOLUMNBOXGET,
     fTHREEARGS,
     fGETBIT, fGETCHAR, fYABPOPUPMENU, fYABFILEPANEL, fYABDRAWIMAGE,
+    fYABDRAWIMAGE2,
     fLAST_FUNCTION,		/* no function, just marks end of list */
 };
 
