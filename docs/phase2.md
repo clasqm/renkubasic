@@ -200,9 +200,12 @@ like `rk_gui_save_png()`.
   `bitmap w, h, id`, `bitmap get id, "path", file`,
   `bitmap get id, "mime16"|"mime32", type`, `bitmap get 16|32, id, file`,
   `bitmap remove id`, `draw bitmap x, y, id, mode, view` and
-  `draw bitmap x1, y1 to x2, y2, id, mode, view` and
-  `bitmap get x1, y1 to x2, y2, id, source` work. Not ported: `canvas drag`.
-  It is an error naming the command, not a silent no-op.
+  `draw bitmap x1, y1 to x2, y2, id, mode, view`, and
+  `bitmap get x1, y1 to x2, y2, id, source` work. The bitmap family is
+  complete. yab's `canvas drag` is deliberately absent: yab 1.8.3 comments the
+  rule out of its own grammar, has no `tDRAG` token and leaves
+  `BitmapDrag()` empty, so no yab program can use it and here it is a syntax
+  error rather than a silent no-op.
 * **`draw image` covers yab's four-argument form.** `draw image x, y, file,
   view` loads any picture a translator reads and answers yab's codes; the `to`
   form (a rectangle to scale the picture into) needs six arguments and the
@@ -2625,7 +2628,42 @@ test was wrong. `g0120` now captures the view itself with `bitmap get 0, 0 to
 359, 259, "rk_bmp", "rk_bmp_view"` for the double-buffer blits, keeps the
 `"path"` icon as `"rk_icon"`, and copies the area from both, so every source
 of an area get is a real bitmap of the size the test names. The rest of that
-run was green: CLI 48 passed, 0 failed, 2 skipped; GUI 21 passed, 0 failed,
+run was green: CLI 48 passed, 0 failed, 2 skipped; GUI 21 passed, 1 failed,
 with `g0120` the only failure.
 
+The Haiku run for `912682d` is green: CLI 48 passed, 0 failed, 2 skipped; GUI
+22 passed, 0 failed with `g0120-bitmap` passing. The area get copies a piece
+out of a bitmap and out of a view's canvas on a real app_server, and both
+pieces blit back into the window.
+
 Next slice: `canvas drag`.
+
+## Round 34: `canvas drag` is not a slice
+
+`canvas drag` was the last unported bitmap statement, but yab 1.8.3 does not
+implement it either. The grammar rule
+(`yab/yab-1.8.3/yabasic.bison:313-315`)
+
+    /*
+    | tCANVAS tDRAG string_expression {add_command(cBITMAPDRAG,NULL);}
+    */
+
+is commented out and `tDRAG` is not declared as a token anywhere in yab's
+sources or produced by its scanner, so no yab program can contain the
+statement. Had the rule been live it would have reached
+`YabInterface::BitmapDrag()` (`YabInterface.cpp:9528`), whose body is empty;
+`graphic.c:2274` already pops the id and calls it. yab shipped the command
+half-built and switched off.
+
+There is therefore nothing to port: the compatible behaviour is that `canvas
+drag` is a syntax error, which is what RenkuBASIC already does. Inventing a
+drag-and-drop meaning for it would accept programs yab rejects, so the
+statement is left out and the bitmap family is complete.
+
+The grammar, the parser and the sources are unchanged this round, so the six
+shift/reduce conflicts stay in states 888, 890, 1516, 1522 (two) and 1842 and
+no rebuild is needed. The "Known gaps" bitmap bullet now records why the
+statement is absent instead of listing it as missing.
+
+Next slice: the PostScript prolog, which is what still keeps `g0131`'s output
+from being printable.
