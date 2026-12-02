@@ -360,15 +360,25 @@ directive in the test header, and every skip prints its reason.
   getbit/putbit. See `docs/phase2.md`.
 * [x] yabasic drawing commands ported onto the Haiku bridge (`src/rk_graphics.c`),
   printer-to-PostScript writes a file.
-* [ ] Send the PostScript file to the Haiku print server.
-* [ ] yab compatibility layer ported (`src/yabcompat/`): widget, event and BFS
-  helpers work.
+* [x] Send the PostScript file to the Haiku print server (round 36; confirmed
+  end to end on Haiku in round 38, see `docs/phase2.md`).
+* [x] yab compatibility layer ported (`src/yabcompat/`): widget, event and BFS
+  helpers work (rounds 7–34; the GUI suite is 22 tests, all green).
 * [ ] Acceptance: `tests/gui` passes; `tests/manual` checklist signed off.
+  Green on `cfb37a9` (GUI 22 passed, manual `m0100`–`m0115`); round 38's
+  extended `g0124` has not been run yet.
 
 **Phase 3 — documentation**
 
 * One Markdown manual covering every command from both traditions, with a
   "yab/yabasic → RenkuBASIC" migration appendix and the compatibility exceptions.
+* [x] The frame, the notation and the compatibility exceptions —
+  [`docs/manual/`](docs/manual/README.md), planned and recorded in
+  [`docs/phase3.md`](docs/phase3.md) (round 1, 2026-12-02).
+* [ ] The remaining chapters: language, strings, data and code, files and the
+  console, peeking and system, the graphic window, yab windows, widgets, lists
+  and menus, and the command index.
+* [ ] `renkubasic.1`, replacing the inherited `yabasic.1`.
 
 **Phase 4 — cleanup**
 

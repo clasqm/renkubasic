@@ -241,6 +241,15 @@ like `rk_gui_save_png()`.
   `BIconUtils::GetVectorIcon()` renders an HVIF icon into a `BBitmap` with no
   added dependency, and the icon calls already go that way. Until a later
   version takes that on, `draw svg` is a syntax error and not a silent no-op.
+* **Three inherited command-line options are accepted and then ignored.**
+  `--geometry`, `-fg`/`--foreground` and `-bg`/`--background` are parsed into
+  `geometry`, `foreground` and `background`, and nothing in this port reads
+  those variables: the window opens where app_server puts it, and its colours
+  come from `colour`/`backcolor` and the initial black-on-white pair. In
+  yabasic they positioned and coloured the X11 window, which no longer exists.
+  They are kept rather than rejected because a wrapper script may pass them;
+  `docs/manual/01-running.md` says they have no effect, and giving them a
+  meaning is a later round.
 * **Localization stops at the translation functions.** `localize`,
   `localize mime$` and `localize stop` work, and `translate$()` and
   `menu translate$()` read the catalog they load, but yab also puts every
