@@ -375,10 +375,12 @@ directive in the test header, and every skip prints its reason.
 * [x] The frame, the notation and the compatibility exceptions —
   [`docs/manual/`](docs/manual/README.md), planned and recorded in
   [`docs/phase3.md`](docs/phase3.md) (round 1, 2026-12-02).
-* [ ] The remaining chapters: language, strings, data and code, files and the
+* [x] The remaining chapters: language, strings, data and code, files and the
   console, peeking and system, the graphic window, yab windows, widgets, lists
-  and menus, and the command index.
-* [ ] `renkubasic.1`, replacing the inherited `yabasic.1`.
+  and menus, and the command index (rounds 2–11, 2026-12-02; the phase note
+  records what each round found).
+* [x] `renkubasic.1`, replacing the inherited `yabasic.1`; `CMakeLists.txt`
+  installs it as `renkubasic.1` (round 11).
 
 **Phase 4 — cleanup**
 

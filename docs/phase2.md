@@ -351,6 +351,15 @@ like `rk_gui_save_png()`.
   thread, leaving dangling pointers in the bridge. Proper handling needs a
   shutdown request that the interpreter loop checks, which belongs with the yab
   window commands. A program closes the window with `close window`.
+* **The graphic window's `colour` takes numbers, not X11 colour names.**
+  `colour 0, 0, 255` and `colour "0,0,255"` work; `colour "blue"` is a
+  runtime error, because the string form is parsed as three comma-separated
+  numbers (`change_colour()` in `src/rk_graphics.c`). yabasic's manual
+  documented the X11 name spelling, which came from the X11 backend and left
+  with it. The terminal's `print colour("blue")` is a different command and
+  does take names. The manual records this as a compatibility note in chapter
+  8; if the name table is ever wanted back, it is a small table in
+  `change_colour()` and not a backend change.
 
 ## Build rounds
 

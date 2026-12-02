@@ -92,11 +92,11 @@ target_link_libraries(renkubasic PRIVATE ${CURSES_LIBRARIES} m
   ${HAIKU_BE_LIBRARY} ${HAIKU_TRANSLATION_LIBRARY} ${HAIKU_TRACKER_LIBRARY}
   ${HAIKU_GAME_LIBRARY} ${HAIKU_MEDIA_LIBRARY})
 
-# yabasic's man page and HTML manual are replaced by docs/manual in phase 3;
-# until then the original page is installed unchanged so `man renkubasic`
-# shows the inherited language.
+# The manual is docs/manual/; the page installed here is the one written for
+# this build, not the inherited yabasic.1 (which is still in yabasic/ for
+# reference until phase 4 removes that tree).
 install(TARGETS renkubasic RUNTIME DESTINATION bin)
-install(FILES yabasic/yabasic-2.92.1/yabasic.1 DESTINATION share/man/man1)
+install(FILES docs/manual/renkubasic.1 DESTINATION share/man/man1)
 
 # The parser (src/bison.c, src/bison.h, src/flex.c) is checked in, so a normal
 # build needs neither bison nor flex. After editing src/yabasic.bison or

@@ -12,16 +12,17 @@ chapter that is not written yet is listed as planned, not left out.
 | --- | --- |
 | [1. Running RenkuBASIC](01-running.md) | written |
 | [2. Differences from yabasic and yab](02-differences.md) | written |
-| 3. Language: numbers, expressions, control flow | planned |
-| 4. Strings | planned |
-| 5. Arrays, subroutines and libraries | planned |
-| 6. Files and the console | planned |
-| 7. Peeking, system, time and the FFI | planned |
-| 8. The graphic window and printing | planned |
-| 9. yab windows, views and drawing | planned |
-| 10. yab widgets and containers | planned |
-| 11. Lists, menus, pictures and sound | planned |
-| Appendix A. Command index | planned |
+| [3. Language: numbers, expressions, control flow](03-language.md) | written |
+| [4. Strings](04-strings.md) | written |
+| [5. Arrays, subroutines and libraries](05-data-and-code.md) | written |
+| [6. Files and the console](06-files-and-console.md) | written |
+| [7. Peeking, system, time and the FFI](07-system-and-time.md) | written |
+| [8. The graphic window and printing](08-graphic-window.md) | written |
+| [9. yab windows, views and drawing](09-yab-windows.md) | written |
+| [10. yab widgets and containers](10-yab-widgets.md) | written |
+| [11. Lists, menus, pictures and sound](11-lists-menus-media.md) | written |
+| [Appendix A. Command index](appendix-a.md) | written |
+| [`renkubasic.1`](renkubasic.1) | written; installed instead of `yabasic.1` |
 
 ## Versions the manual describes
 
