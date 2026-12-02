@@ -27,15 +27,26 @@ close printer
 open "rk-print.ps" for reading as #1
 line input #1 header$
 total = len(header$)
+body$ = header$
 while not eof(1)
   line input #1 l$
   total = total + len(l$)
+  body$ = body$ + l$
 wend
 close #1
 assert_true(total > 100, "PostScript file written")
 
 // A print file must look like PostScript, not like an empty file.
 assert_true(glob(header$, "%!PS*"), "print file starts with the PostScript header")
+
+// The drawing commands call LI/RE/CI/TRI/DO/AT as PostScript operators, so the
+// file must carry the prolog that defines them or it cannot be printed.
+assert_true(glob(body$, "*BeginProlog*"), "print file has a prolog")
+assert_true(glob(body$, "*/LI {*stroke*} def*"), "the line operator is defined")
+assert_true(glob(body$, "*/RE {*fill*} def*"), "the rectangle operator is defined")
+assert_true(glob(body$, "*EndProlog*"), "the prolog is closed")
+assert_true(glob(body$, "*%%Trailer*"), "print file has a trailer")
+assert_true(glob(body$, "*%%Pages: 2*"), "both pages are counted")
 
 close window
 print "g0131 done"

@@ -49,6 +49,13 @@ int backpid = -1;
 
 static char *printerfilename = NULL;
 static double psscale = 1.0;
+static int print_pages = 0;
+static int print_font_size = -1; /* the size last written, in points */
+
+static void print_set_font(void);
+static void print_set_colour(void);
+static void rk_print_newpage(void);
+static void print_ps_text(const char *text);
 static int fore_rgb[3] = {0, 0, 0};
 static int back_rgb[3] = {255, 255, 255};
 static int bitcount = 0;
@@ -209,8 +216,7 @@ void clearwin(void) {
   }
   rk_gui_clear();
   if (printerfile) {
-    fprintf(printerfile, "showpage\n");
-    fflush(printerfile);
+    rk_print_newpage();
   }
 }
 
@@ -461,6 +467,10 @@ void change_colour(struct command *cmd) {
     back_rgb[2] = b;
     rk_gui_set_background(r, g, b);
   }
+  if (printerfile && (cmd->type == cGCOLOUR || cmd->type == cGCOLOUR2)) {
+    print_set_colour();
+    fflush(printerfile);
+  }
 }
 
 void circle(struct command *cmd) {
@@ -602,8 +612,11 @@ void text(struct command *cmd) {
   rk_gui_text(x + xoffset, y + yoffset, txt);
   rk_gui_flush();
   if (printerfile) {
-    fprintf(printerfile, "%g %g (%c) (%s) AT\n", x * psscale,
-            (winheight - y - yoffset) * psscale, align[0], txt);
+    print_set_font();
+    fprintf(printerfile, "%g %g (%c) ", x * psscale,
+            (winheight - y - yoffset) * psscale, align[0]);
+    print_ps_text(txt);
+    fprintf(printerfile, " AT\n");
   }
 }
 
@@ -865,20 +878,167 @@ char *getreg(char *name) {
 
 /* ------------- printing ---------------- */
 
+/* The text font the printer uses, at the window's font height scaled to the
+   page. showpage resets the graphics state, so the header's font and every
+   page's font are written here rather than in the prolog. */
+static void print_set_font(void) {
+  int size = (int)((fontheight > 0 ? fontheight : 10) * psscale);
+
+  if (size < 1) {
+    size = 1;
+  }
+  if (size == print_font_size) {
+    return;
+  }
+  fprintf(printerfile, "/Helvetica findfont %d scalefont setfont\n", size);
+  print_font_size = size;
+}
+
+/* showpage also resets the colour, so the current foreground is written here
+   as well: the rgb dictionary survives a page, the graphics state does not. */
+static void print_set_colour(void) {
+  fprintf(printerfile, "rgb /r %g put\n", fore_rgb[0] / 255.0);
+  fprintf(printerfile, "rgb /g %g put\n", fore_rgb[1] / 255.0);
+  fprintf(printerfile, "rgb /b %g put\n", fore_rgb[2] / 255.0);
+  fprintf(printerfile, "(n) CLYN\n");
+}
+
+static void print_page_setup(void) {
+  fprintf(printerfile, "30 30 translate\n");
+  fprintf(printerfile, "%g setlinewidth\n", psscale);
+  print_font_size = -1;
+  print_set_font();
+  print_set_colour();
+}
+
+static void rk_print_newpage(void) {
+  fprintf(printerfile, "showpage\n");
+  print_pages++;
+  fprintf(printerfile, "%%%%Page: %d %d\n", print_pages, print_pages);
+  print_page_setup();
+  fflush(printerfile);
+}
+
+/* A parentheses-delimited PostScript string keeps the text intact: the three
+   characters that would end or escape it are written with a backslash. */
+static void print_ps_text(const char *text) {
+  fputc('(', printerfile);
+  for (; text && *text; text++) {
+    if (*text == '(' || *text == ')' || *text == '\\') {
+      fputc('\\', printerfile);
+    }
+    fputc(*text, printerfile);
+  }
+  fputc(')', printerfile);
+}
+
+/* The header, then the prolog that defines the operators the drawing commands
+   call. yabasic's own writer supplies these; without them `LI`, `RE`, `CI`,
+   `TRI`, `DO` and `AT` are unknown names and the file cannot print. The
+   bounding box includes the 30 point margin the page setup translates by. */
 static void rk_print_header(void) {
   fprintf(printerfile, "%%!PS-Adobe-3.0\n");
   fprintf(printerfile, "%%%%Creator: RenkuBASIC %s\n", RENKU_VERSION);
   fprintf(printerfile, "%%%%Title: %s\n",
           main_file_name ? main_file_name : "RenkuBASIC program");
-  fprintf(printerfile, "%%%%Pages: 1\n");
+  fprintf(printerfile, "%%%%BoundingBox: 0 0 %d %d\n",
+          (int)(winwidth * psscale) + 60, (int)(winheight * psscale) + 60);
+  fprintf(printerfile, "%%%%DocumentFonts: Helvetica\n");
+  fprintf(printerfile, "%%%%Pages: (atend)\n");
   fprintf(printerfile, "%%%%EndComments\n");
-  fprintf(printerfile, "%%%%Page: 1 1\n");
+  fprintf(printerfile, "%%%%BeginProlog\n");
+  fprintf(printerfile, "/txt 4 dict def\n");
+  fprintf(printerfile, "/rec 6 dict def\n");
+  fprintf(printerfile, "/tri 8 dict def\n");
+  fprintf(printerfile, "/cir 5 dict def\n");
+  fprintf(printerfile, "/rgb 3 dict def\n");
+  fprintf(printerfile, "rgb /r 0 put\n");
+  fprintf(printerfile, "rgb /g 0 put\n");
+  fprintf(printerfile, "rgb /b 0 put\n");
+  fprintf(printerfile, "0 setgray\n");
+  fprintf(printerfile, "/M {moveto} def\n");
+  fprintf(printerfile, "/RL {rlineto} def\n");
+  fprintf(printerfile, "/L {lineto} def\n");
+  fprintf(printerfile, "/N {newpath} def\n");
+  fprintf(printerfile, "/S {stroke} def\n");
+  fprintf(printerfile,
+          "/CLYN {(y) eq {1 setgray} {rgb /r get rgb /g get rgb /b get "
+          "setrgbcolor} ifelse} def\n");
+  fprintf(printerfile,
+          "/DO {CLYN N M 0 %g RL %g 0 RL 0 %g RL"
+          " closepath fill (n) CLYN} def\n",
+          psscale, psscale, -psscale);
+  fprintf(printerfile, "/LI {CLYN N M L stroke (n) CLYN} def\n");
+  fprintf(printerfile, "/CI {mark 6 1 roll cir /fi 3 -1 roll put\n");
+  fprintf(printerfile, "     cir /cl 3 -1 roll put\n");
+  fprintf(printerfile, "     cir /r 3 -1 roll put\n");
+  fprintf(printerfile, "     cir /x 3 -1 roll put\n");
+  fprintf(printerfile, "     cir /y 3 -1 roll put\n");
+  fprintf(printerfile, "     cir /cl get (y) CLYN\n");
+  fprintf(printerfile, "     N cir /x get cir /y get cir /r get 0 360 arc\n");
+  fprintf(printerfile,
+          "     closepath cir /fi get (y) eq {fill} {stroke} ifelse\n");
+  fprintf(printerfile, "     (n) CLYN cleartomark} def\n");
+  fprintf(printerfile, "/AT {mark 5 1 roll txt /txt 3 -1 roll put\n");
+  fprintf(printerfile, "     txt /xa 3 -1 roll put\n");
+  fprintf(printerfile, "     txt /y 3 -1 roll put\n");
+  fprintf(printerfile, "     txt /x 3 -1 roll put\n");
+  fprintf(printerfile, "     N txt /x get txt /y get M\n");
+  fprintf(printerfile,
+          "     txt /txt get false charpath flattenpath pathbbox\n");
+  fprintf(printerfile, "     pop exch pop exch sub\n");
+  fprintf(printerfile, "     txt /x get exch\n");
+  fprintf(printerfile, "     txt /xa get (c) eq {2 div sub} if\n");
+  fprintf(printerfile, "     txt /xa get (l) eq {pop} if\n");
+  fprintf(printerfile, "     txt /xa get (r) eq {sub} if\n");
+  fprintf(printerfile, "     txt /y get M\n");
+  fprintf(printerfile, "     txt /txt get show cleartomark\n");
+  fprintf(printerfile, "     } def\n");
+  fprintf(printerfile, "/RE {mark 7 1 roll rec /fi 3 -1 roll put\n");
+  fprintf(printerfile, "     rec /cl 3 -1 roll put\n");
+  fprintf(printerfile, "     rec /y2 3 -1 roll put\n");
+  fprintf(printerfile, "     rec /x2 3 -1 roll put\n");
+  fprintf(printerfile, "     rec /y1 3 -1 roll put\n");
+  fprintf(printerfile, "     rec /x1 3 -1 roll put\n");
+  fprintf(printerfile, "     rec /cl get CLYN\n");
+  fprintf(printerfile, "     N rec /x1 get rec /y1 get M\n");
+  fprintf(printerfile, "     rec /x1 get rec /y2 get L\n");
+  fprintf(printerfile, "     rec /x2 get rec /y2 get L\n");
+  fprintf(printerfile, "     rec /x2 get rec /y1 get L\n");
+  fprintf(printerfile, "     rec /x1 get rec /y1 get L\n");
+  fprintf(printerfile,
+          "     closepath rec /fi get (y) eq {fill} {stroke} ifelse\n");
+  fprintf(printerfile, "     (n) CLYN cleartomark} def\n");
+  fprintf(printerfile, "/TRI {mark 9 1 roll tri /fi 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /cl 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /y3 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /x3 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /y2 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /x2 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /y1 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /x1 3 -1 roll put\n");
+  fprintf(printerfile, "     tri /cl get CLYN\n");
+  fprintf(printerfile, "     N tri /x1 get tri /y1 get M\n");
+  fprintf(printerfile, "     tri /x2 get tri /y2 get L\n");
+  fprintf(printerfile, "     tri /x3 get tri /y3 get L\n");
+  fprintf(printerfile,
+          "     closepath tri /fi get (y) eq {fill} {stroke} ifelse\n");
+  fprintf(printerfile, "     (n) CLYN cleartomark} def\n");
+  fprintf(printerfile, "%%%%EndProlog\n");
+  fprintf(printerfile, "%%%%BeginSetup\n");
   fprintf(printerfile, "gsave\n");
+  fprintf(printerfile, "%%%%EndSetup\n");
+  print_pages = 1;
+  fprintf(printerfile, "%%%%Page: 1 1\n");
+  print_page_setup();
+  fflush(printerfile);
 }
 
 static void rk_print_footer(void) {
-  fprintf(printerfile, "grestore\n");
   fprintf(printerfile, "showpage\n");
+  fprintf(printerfile, "grestore\n");
+  fprintf(printerfile, "%%%%Trailer\n");
+  fprintf(printerfile, "%%%%Pages: %d\n", print_pages);
   fprintf(printerfile, "%%%%EOF\n");
 }
 

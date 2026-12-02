@@ -17,7 +17,7 @@ next slices.
 | TrueType/OpenType font selection | `rk_gui_set_font()` | done |
 | `getbit$` / `putbit` | `rk_graphics.c` | ported, same `rgb W,H:` string format |
 | PNG capture of the canvas | `rk_gui_save_png()` | done; the yab layer's `screenshot` uses its own capture, see below |
-| PostScript file output | `rk_graphics.c` | writes a header and page breaks; not yet complete PostScript |
+| PostScript file output | `rk_graphics.c` | complete DSC document with the yabasic prolog, checked by `g0131`; rasterising still to be seen on Haiku |
 | Haiku print server | — | not started |
 | yab grammar for `window`, `view`, `draw`, `screenshot` | `src/yabasic.bison`, `src/yabasic.flex` | done |
 | yab windows, views, drawing | `src/yabcompat/rk_yab.cpp` | done for the command set below |
@@ -177,25 +177,34 @@ like `rk_gui_save_png()`.
 
 ## Known gaps
 
-* **PostScript output is incomplete.** The file has a valid header and page
-  breaks, but the drawing operators (`LI`, `RE`, `CI`, `TRI`, `DO`, `AT`) are
-  written without the prolog that would define them, so the file is not yet
-  printable. Completing the prolog, and handing the finished file to the Haiku
-  print server, is the printing task left in this phase.
+* **PostScript output is complete, but it is not sent to a printer.**
+  `open printer "page.ps"` writes a DSC document: the header carries a
+  bounding box that includes the 30 point margin, `%%Pages: (atend)` and the
+  font; the prolog defines the operators the drawing commands call (`LI`,
+  `RE`, `CI`, `TRI`, `DO`, `AT`) plus the `rgb` dictionary and its helpers;
+  every `clear window` closes the page with `showpage`, opens the next with a
+  `%%Page` comment and re-applies the margin, pen width, font and colour,
+  because `showpage` resets the graphics state; the trailer carries the page
+  count. Text is escaped for a PostScript string. What is still missing is the
+  delivery: `open printer` without a filename is an error, because handing the
+  finished file to the Haiku print server is not wired up yet.
 * **The yab window close box is ignored.** `YabWindowClass::QuitRequested()`
   returns false for the same reason the yabasic window does: destroying the
   window from its own thread would leave the interpreter holding dangling
   pointers. A program closes it with `window close`.
-* **Only the properties the tests need exist.** `window get` knows `width`,
-  `height`, `position-x`, `position-y`, `frame-width` and `frame-height`;
-  `window set` knows `title`, `flags` (`not-h-resizable`, `not-v-resizable`,
-  `not-zoomable`, `not-closable`, `not-movable`, and their positive forms),
-  `look`, `feel` and `workspace`, the action-only form (`maximize`,
-  `minimize`, `activate`, `deactivate`, `disable-updates`, `enable-updates`)
-  and the pair form (`resizeto`, `moveto`, `minimumto`, `maximumto`). Anything
-  else is a runtime error naming the property, not a silent no-op.
-* **`draw` covers the primitives the GUI tests use.** There is no view removal
-  yet.
+* **Only the window properties the tests use exist.** `window get` knows
+  `exists`, `width`, `height`, `position-x`, `position-y`, `frame-width`,
+  `frame-height`, `minimum-width`, `minimum-height`, `maximum-width`,
+  `maximum-height`, `minimized-to-deskbar` and `workspace`; `window set` knows
+  `title`, `flags` (`not-h-resizable`, `not-v-resizable`, `not-zoomable`,
+  `not-closable`, `not-movable`, and their positive forms), `look`, `feel` and
+  `workspace`, the action-only form (`maximize`, `minimize`, `activate`,
+  `deactivate`, `disable-updates`, `enable-updates`) and the pair form
+  (`resizeto`, `moveto`, `minimumto`, `maximumto`). Anything else is a runtime
+  error naming the property, not a silent no-op.
+* **`draw` covers the primitives the GUI tests use.** A view is taken away
+  with `view remove` and a window is emptied with `window clear`, both added
+  with the drop-zone manual test.
 * **Bitmaps cover the forms the tests use, including every icon form.**
   `bitmap w, h, id`, `bitmap get id, "path", file`,
   `bitmap get id, "mime16"|"mime32", type`, `bitmap get 16|32, id, file`,
@@ -232,10 +241,10 @@ like `rk_gui_save_png()`.
   cells under its own header row; it scrolls vertically only, and a column
   wider than the box is clipped.
 * **The calendar is drawn by hand.** Haiku has no calendar view, so
-  `YabCalendar` is a `BTextControl` with a month grid it paints itself: Monday
-  first, a click selects a day, the arrows change the month. `calendar set`
-  parses the date at fixed offsets 0/3/6 and prints it back as
-  `%02d<sep>%02d<sep>%04d`, which is what yab does.
+  `YabCalendar` is a `BView` that paints a month grid and hosts a
+  `BTextControl` for the date text: Monday first, a click selects a day, the
+  arrows change the month. `calendar set` parses the date at fixed offsets
+  0/3/6 and prints it back as `%02d<sep>%02d<sep>%04d`, which is what yab does.
 * **A drop box selection is 1-based.** yab's `DropBoxGetNum` returns a 0-based
   index while every other list reports 1-based positions; RenkuBASIC returns
   1-based for the drop box too, so `select n` and `get` agree.
@@ -2667,3 +2676,67 @@ statement is absent instead of listing it as missing.
 
 Next slice: the PostScript prolog, which is what still keeps `g0131`'s output
 from being printable.
+
+## Round 35: the PostScript prolog
+
+`g0131` wrote a file that began with a header and then called `LI`, `RE`, `CI`,
+`TRI`, `DO` and `AT` without ever defining them, so no PostScript interpreter
+could print it. yabasic's own writer
+(`yabasic/yabasic-2.92.1/graphic.c`) puts those definitions in a prolog at the
+top of the file; that prolog is now ported into `rk_print_header()`, with the
+same `rgb`, `txt`, `rec`, `tri` and `cir` dictionaries and the same
+`CLYN` clear/colour switch. The drawing commands were already posting the
+operands these operators read, so nothing on the drawing side changed.
+
+The document is now DSC-complete: `%%BoundingBox` covers the drawing plus the
+30 point margin the page setup translates by, `%%DocumentFonts` names
+Helvetica, `%%Pages: (atend)` is answered by a page count in `%%Trailer`, and
+the page is bracketed by `%%BeginProlog`/`%%EndProlog` and
+`%%BeginSetup`/`%%EndSetup`.
+
+Three things had to follow the page break. `clear window` starts a new page by
+writing `showpage`, and `showpage` puts the page device back to PostScript's
+default state, so the margin, the pen width, the font and the foreground colour
+are re-applied at the start of every page, not once in the header; otherwise a
+second page would be unmargined and black after any `color` command. The font
+size is the window's `fontheight` scaled by the same `psscale` the coordinates
+use, so `draw set "fontheight"` also changes what the printer prints. And a
+`%%Page: n n` comment is written before each page so the page count and the
+comments agree.
+
+Text is escaped: `(`, `)` and the backslash inside a label are written with a
+backslash, where yabasic escapes only the parentheses. A label with an
+unbalanced bracket used to end the PostScript string early and break the file.
+
+`g0131` now reads the whole file and asserts that it has a prolog, that the
+`LI` and `RE` operators are defined, that the prolog is closed and that the
+trailer counts both pages, so a regression to a prolog-less file fails the
+test rather than needing a print run to notice.
+
+Checked here (Linux, no app_server, no PostScript interpreter): `rk_graphics.c`
+compiles into the stub build, a second stub binary with its window stubs
+answering success runs `g0131` end to end, and the file it writes is the
+expected document -- the prolog and its two operators, `%%Page: 1 1` followed by
+the margin, the `2.5272 setlinewidth`, the 25 point font and the current
+colour, the line, rectangle and text, then `showpage`, `%%Page: 2 2` with the
+same setup, the circle, `showpage`, `grestore`, `%%Trailer`, `%%Pages: 2` and
+`%%EOF`. `g0131` passes with its new assertions and parses under `--check` with
+0 problems; the CLI suite stays at 40 passed, 0 failed, 10 skipped. Whether
+the file rasterises is unverified: this host has no Ghostscript, so the print
+itself has to be judged on Haiku.
+
+The "Known gaps" list was re-read against the code. Three claims had gone
+stale and are corrected: `window get` answers more than the six properties
+recorded (it also knows `exists`, `minimized-to-deskbar`, `workspace` and the
+four minimum/maximum size limits), the `draw` bullet still said there was no
+view removal although `view remove` and `window clear` exist, and the calendar
+is a `BView` that paints the month grid and hosts a `BTextControl`, not a
+`BTextControl` itself. The PostScript bullet is rewritten to say what is now
+complete and that the print-server handoff is what is still missing. The
+remaining bullets were checked and still hold: the close box, `draw image`'s
+`to` form and `draw svg`, catalog-translated widget labels, the column box's
+missing horizontal scrolling, the drop box's 1-based selection, the treebox
+sort, the option properties, the textedit scrollbar argument, and `inkey$`.
+
+Next slice: hand the finished PostScript file to the Haiku print server, which
+is the last piece of the printing task.
