@@ -22,11 +22,15 @@ draw flush "rk_bmp_view"
 screenshot 0, 0 to 359, 259, "rk-shot.png"
 assert_true(bfilesize("rk-shot.png") > 100, "screenshot written")
 
-// Load it back as a bitmap and draw that bitmap (the double-buffer pattern
-// from 3D-Curve.yab).
-bitmap get "rk_bmp", "path", "rk-shot.png"
+// yab's "path" option asks the file for its 32 by 32 tracker icon.
+bitmap get "rk_icon", "path", "rk-shot.png"
+
+// Capture the view itself into a bitmap and blit that bitmap back (the
+// double-buffer pattern from 3D-Curve.yab).
+bitmap get 0, 0 to 359, 259, "rk_bmp", "rk_bmp_view"
 draw bitmap 0, 0, "rk_bmp", "copy", "rk_bmp_view"
 draw bitmap 0, 0, "rk_bmp", "alpha", "rk_bmp_view"
+draw bitmap 0, 0, "rk_icon", "alpha", "rk_bmp_view"
 
 // The rectangle form stretches the whole bitmap into the rectangle, and -1 on
 // one edge keeps the bitmap's aspect ratio from the other edge.
@@ -65,6 +69,7 @@ bitmap remove "rk_file16"
 bitmap remove "rk_part"
 bitmap remove "rk_view_part"
 bitmap remove "rk_bmp"
+bitmap remove "rk_icon"
 
 sleep 0.1
 window close "rk_bmp_win"

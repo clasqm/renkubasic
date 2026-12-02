@@ -785,9 +785,10 @@ both reached Haiku. The rerun passed everything: GUI 16 / 0 / 1.
   a transparent bitmap with `B_OP_OVER`, so the icon's transparent pixels stay
   transparent; yab copies it with the default `B_OP_COPY`.
 * `g0120` follows the shape of yab's `3D-Curve.yab`, `FakeTransparency.yab` and
-  `IconWorld.yab`: draw into a view, capture it with `screenshot`, load the file
-  as a bitmap, blit it back with `copy` and `alpha`, capture again, then remove
-  the bitmap.
+  `IconWorld.yab`: draw into a view, write it out with `screenshot`, capture the
+  view into a bitmap with `bitmap get`, blit that back with `copy` and `alpha`,
+  capture again, then remove the bitmap. The `"path"` form is a file's icon, not
+  the file's picture, so the test keeps the icon as a separate bitmap.
 
 Checked here (Linux, no app_server): the grammar regenerates with the expected
 six conflicts, so the bitmap productions add none; all C sources plus the stub
@@ -2614,5 +2615,17 @@ rebuilt, a scratch program creates both kinds of area bitmap and draws and
 removes them, `g0120` parses under `--check` with no problems, and the CLI suite
 stays at 40 passed, 0 failed, 10 skipped. Pixel copying and the bounds error can
 only be seen on Haiku.
+
+The Haiku run for `ece12f8` failed `g0120` at the new area get:
+`bitmap get 10, 10 to 60, 40, "rk_part", "rk_bmp"` reported `is outside
+'rk_bmp'`. The test had assumed that `bitmap get "rk_bmp", "path",
+"rk-shot.png"` loads the screenshot back as a bitmap, but yab's `"path"`
+option is the file's 32 by 32 tracker icon -- the command was right and the
+test was wrong. `g0120` now captures the view itself with `bitmap get 0, 0 to
+359, 259, "rk_bmp", "rk_bmp_view"` for the double-buffer blits, keeps the
+`"path"` icon as `"rk_icon"`, and copies the area from both, so every source
+of an area get is a real bitmap of the size the test names. The rest of that
+run was green: CLI 48 passed, 0 failed, 2 skipped; GUI 21 passed, 0 failed,
+with `g0120` the only failure.
 
 Next slice: `canvas drag`.
