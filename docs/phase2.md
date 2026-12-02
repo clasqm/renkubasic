@@ -2412,6 +2412,13 @@ against its fixed two-zone list, which pins the list shape but cannot show the
 spelling Haiku uses; `rk_yab.cpp` is unchanged apart from `fill_timezones()` and
 still syntax-checks against the Haiku headers.
 
+The rebuild of `b7b9997` and `7062d73` confirms the fix. The build was clean,
+the CLI suite was 47 passed, 0 failed, 2 skipped with
+`c058-timezones-available` and `c059-default-timezone` both passing against the
+real roster, the GUI suite was 22 passed, 0 failed, 0 skipped, and the manual
+sweep `m0100` to `m0113` passed, this time with `m0113` printing
+`message: [check|]` and `inside: 1`.
+
 ## Round 30: `arrayerase` and `draw polygon2`
 
 Both commands exist in yab's grammar and neither can run in yab itself.
