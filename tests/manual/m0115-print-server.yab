@@ -6,19 +6,24 @@
 // first, either PDF Writer (from HaikuDepot) or the built-in Preview driver.
 // With PDF Writer the job also asks for the output PDF's path.
 //
+// Printing is the yabasic graphic-window tradition: `open window` and the
+// drawing primitives below are what `open printer` records. yab's own
+// `window open` builds a widget window with views, and `open printer` does not
+// print it.
+//
 // A human must confirm:
 //   * `open printer` with no filename opens no dialog of its own
-//   * `close printer` puts up the print job dialog, where a printer can be
-//     chosen (cancel there must leave the program running)
+//   * `close printer` puts up the print job dialog, where the printer added
+//     above can be chosen (cancel there must leave the program running)
 //   * the printed job has two pages: the first with the diagonal line, the
 //     rectangle and the text "RenkuBASIC print server", the second with the
 //     circle, each scaled to fit the paper's printable area
 //   * the program ends with status 0
 
-// @requires: gui
+// @requires: graphics
 // @timeout: 300
 
-window open 100, 100 to 300, 250, "rk_print_win", "RenkuBASIC print server"
+open window 200, 150
 backcolor 255, 255, 255
 color 0, 0, 0
 clear window
@@ -37,6 +42,6 @@ print "3. closing the printer; choose a printer in the dialog and print"
 close printer
 
 print "4. the job should have printed two pages"
-window close "rk_print_win"
+close window
 print "m0115 done"
 exit 0

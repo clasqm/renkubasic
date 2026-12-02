@@ -341,7 +341,7 @@ PROBE
 }
 if [ "$IS_RENKU" = "1" ]; then
   case " $SUITE_DIRS " in
-    *" gui "*)
+    *" gui "*|*" manual "*)
       if probe_graphics; then
         GRAPHICS_OK=1
       else

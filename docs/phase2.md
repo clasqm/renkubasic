@@ -18,7 +18,7 @@ next slices.
 | `getbit$` / `putbit` | `rk_graphics.c` | ported, same `rgb W,H:` string format |
 | PNG capture of the canvas | `rk_gui_save_png()` | done; the yab layer's `screenshot` uses its own capture, see below |
 | PostScript file output | `rk_graphics.c` | complete DSC document with the yabasic prolog, checked by `g0131`; rasterising still to be seen on Haiku |
-| Haiku print server | `src/rk_gui.cpp` | `open printer` without a filename spools the pages through `BPrintJob`; printing still to be seen on Haiku |
+| Haiku print server | `src/rk_gui.cpp` | `open printer` without a filename spools the pages through `BPrintJob`; `m0115` exercises it on Haiku (round 37) |
 | yab grammar for `window`, `view`, `draw`, `screenshot` | `src/yabasic.bison`, `src/yabasic.flex` | done |
 | yab windows, views, drawing | `src/yabcompat/rk_yab.cpp` | done for the command set below |
 | yab widget controls, text, sliders, containers, `canvas`/`region` | `src/yabcompat/rk_yab.cpp` | done; the `gui-widgets` tests run |
@@ -2805,3 +2805,45 @@ phase table now lists the print server as implemented but unverified.
 Next slice: `draw image`'s scaling form, `draw image x1, y1 to x2, y2, file,
 view`, which needs a command rather than the four-argument function that the
 plain form uses.
+
+## Round 37: m0115 used the wrong window
+
+The first Haiku run of `951315d` is green except for one test:
+
+```
+cli:           48 passed, 0 failed, 2 skipped (ffi, pty)
+gui:           22 passed, 0 failed
+manual m0115:  FAIL, exit 1
+```
+
+m0115 stopped at line 22 on `backcolor 255, 255, 255` with "Got no window to
+draw". The print backend is not involved. yabasic's drawing primitives test
+the `winopened` flag (`src/rk_graphics.c`, as in upstream `graphic.c`), and
+only yabasic's `open window` sets it (`openwin()`). yab's `window open` is a
+different statement: it goes to `rk_yab_window_open()` and builds a widget
+window, whose drawing commands are `draw ... , view`. In yab 1.8.3 the yabasic
+`open window` rule is commented out altogether
+(`yab/yab-1.8.3/yabasic.bison:220`), because in yab every window is a widget
+window. `open printer` is inherited from yabasic, and the pages it records are
+the primitives of the yabasic graphic window, so the test was written against
+the wrong window type.
+
+m0115 now opens the graphic window (`open window 200, 150`) and closes it with
+`close window`; its header says which tradition prints and that `open printer`
+does not print a yab widget window. The drawing, the page break on
+`clear window` and `close printer` are unchanged, so the Haiku run still
+checks the same spooling path.
+
+m0115 also asks for `graphics` instead of `gui`, and `tests/run-tests.sh` now
+runs the graphics probe for the manual suite too. A build whose graphic window
+cannot open therefore skips the test instead of failing it late.
+
+Checked here (Linux, no app_server, no print server): the stub build with its
+window, graphic-window and print-job stubs answering success runs the new
+m0115 through to `m0115 done` with exit 0, and `--check` reports 0 problems.
+The runner's manual-suite graphics probe does not run on Linux (the OS is not
+Haiku, so no probe runs at all); it is a one-line change to the existing case.
+Whether the two pages reach a printer is still unverified until the Haiku run
+with the virtual printer.
+
+Next slice unchanged: `draw image`'s scaling form.
