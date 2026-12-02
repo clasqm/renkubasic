@@ -1049,6 +1049,49 @@ void dim(struct command *cmd) /* get room for array */
   cmd->symbol = nar;
 }
 
+void erasearray(struct command *cmd) /* `arrayerase`: drop an array's storage */
+/* yab's arrayerase() removes the array itself, not only its contents: the
+   symbol stays, without an array, so a later `dim` may give it a new shape and
+   using it in between is the usual "array is not defined" error. yab also
+   prints `array 'x()' is Deleted` on success; that line is debug output and is
+   left out, so an erase does not change a program's output. */
+{
+  struct stackentry *s;
+  struct symbol *sym;
+  struct array *ar;
+  int i, total;
+
+  s = pop(stSTRING_OR_NUMBER_ARRAYREF);
+  if (!s || !s->pointer) {
+    error(sERROR, "arrayerase expects an array name");
+    return;
+  }
+  sym = get_sym(s->pointer, syARRAY, amSEARCH);
+  if (!sym || !sym->pointer) {
+    sprintf(string, "array '%s()' is not defined", strip(s->pointer));
+    error(sERROR, string);
+    return;
+  }
+  ar = sym->pointer;
+  if (ar->pointer) {
+    total = 1;
+    for (i = 0; i < ar->dimension; i++) {
+      total *= ar->bounds[i];
+    }
+    if (ar->type == 's') {
+      for (i = 0; i < total; i++) {
+        if (((char **)ar->pointer)[i]) {
+          my_free(((char **)ar->pointer)[i]);
+        }
+      }
+    }
+    my_free(ar->pointer);
+  }
+  my_free(ar);
+  sym->pointer = NULL;
+  (void)cmd;
+}
+
 static int
 ind_to_off(int *ind, int *bound) /* convert array of indices to single offset */
 {

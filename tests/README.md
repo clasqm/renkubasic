@@ -215,9 +215,10 @@ These were found while writing the suite and matter for the compatibility layer
 * `dec`, `numparams`/`numparam` and `docu$` behave as documented, but
   `peek$("directory")`, `window count` and the `b*` file helpers are **yab-only**
   extensions, not yabasic ones.
-* The 2.92.1 grammar contains rules for `tokenalt()`, `splitalt()` and
-  `arrayerase()` that **no keyword reaches**; they cannot be called (dead
-  syntax). `token()` and `split()` are the usable forms.
+* The 2.92.1 grammar contains rules for `tokenalt()` and `splitalt()` that **no
+  keyword reaches**; they cannot be called (dead syntax). `token()` and `split()`
+  are the usable forms. RenkuBASIC also adds yab's `ARRAYERASE` keyword, so
+  `arrayerase a()` is a working statement here (see `tests/cli/c032-array-erase.yab`).
 * `print … using` belongs **after** the value list (`print x using "##.##"`),
   and `print` may end with `;` or `,` but not contain a bare `;` between
   values.

@@ -27,6 +27,18 @@ draw arc 300, 150, 30, 30, 0, 180, "rk_view"
 draw curve 10, 200 to 60, 180 to 110, 200 to 160, 180, "rk_view"
 draw triangle 200, 220 to 240, 260 to 160, 260, "rk_view"
 draw polygon 260, 220 to 300, 260 to 340, 220 to 300, 200, "rk_view"
+
+// draw polygon2 takes its points from a numeric array of x,y pairs, in order.
+// dim poly2(5) is six elements, so three points here.
+dim poly2(5)
+poly2(0) = 360
+poly2(1) = 60
+poly2(2) = 392
+poly2(3) = 100
+poly2(4) = 328
+poly2(5) = 100
+draw polygon2 poly2(), "rk_view"
+
 draw text 10, 270, "RenkuBASIC draws text", "rk_view"
 draw flush "rk_view"
 

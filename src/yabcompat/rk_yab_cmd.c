@@ -287,6 +287,38 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_draw_polygon(xy, view));
     break;
   }
+  case cYABDRAWPOLYGON2: {
+    char *view = take_string();
+    struct stackentry *ref = pop(stNUMBERARRAYREF);
+    struct symbol *symbol;
+    struct array *array;
+
+    if (!ref || !ref->pointer) {
+      error(sERROR, (char *)"draw polygon2: an array name is needed");
+      break;
+    }
+    symbol = get_sym(ref->pointer, syARRAY, amSEARCH);
+    if (!symbol || !symbol->pointer) {
+      error(sERROR, (char *)"draw polygon2: the array is not defined");
+      break;
+    }
+    array = symbol->pointer;
+    if (array->dimension != 1) {
+      error(sERROR, (char *)"draw polygon2: the array must have one dimension");
+      break;
+    }
+    if (array->bounds[0] < 6) {
+      error(sERROR, (char *)"draw polygon2: at least three x,y pairs are needed");
+      break;
+    }
+    if (array->bounds[0] % 2 != 0) {
+      error(sERROR, (char *)"draw polygon2: the array needs complete x,y pairs");
+      break;
+    }
+    expect(rk_yab_draw_polygon2((const double *)array->pointer,
+                                array->bounds[0] / 2, view));
+    break;
+  }
   case cYABDRAWFLUSH: {
     char *view = take_string();
 

@@ -154,11 +154,11 @@ void collect_missing_clauses(char *string, char exclude) {
 %token tREAD tDATA tRESTORE
 %token tOPEN tCLOSE tSEEK tTELL tAS tREADING tWRITING tORIGIN
 %token tWINDOW tDOT tLINE tCIRCLE tTRIANGLE tTEXT tCLEAR tFILL tPRINTER
-%token tWAIT tBELL tLET tARDIM tARSIZE tBIND
+%token tWAIT tBELL tLET tARDIM tARSIZE tARRAYERASE tBIND
 %token tRECT tGETBIT tPUTBIT tGETCHAR tPUTCHAR tNEW tCURVE
 /* yab GUI keywords; the commands themselves live in src/yabcompat/ and are
    identified by the cYAB* opcodes and fYAB* function ids. */
-%token tSET tGET tCOUNT tVIEW tDRAW tFLUSH tELLIPSE tARC tPOLYGON tROUNDRECT
+%token tSET tGET tCOUNT tVIEW tDRAW tFLUSH tELLIPSE tARC tPOLYGON tPOLYGON2 tROUNDRECT
 %token tSCREENSHOT tBFILESIZE
 /* yab widget keywords. The scanner enters its YABKEY state after every one of
    them, so the following command word (set, get, add, remove, ...) is a
@@ -332,6 +332,8 @@ statement:  /* empty */
   | tRETURN expression {if (function_type==ftNONE) {lyyerror(sERROR,"a value can only be returned from a subroutine"); YYABORT;} add_command(cCLEARSYMREFS);end_symref_chain();add_command(cPOPSYMLIST);create_check_return_value(ftNUMBER,function_type);add_command(cRETURN_FROM_CALL);}
   | tRETURN string_expression {if (function_type==ftNONE) {lyyerror(sERROR,"can not return value"); YYABORT;} add_command(cCLEARSYMREFS);end_symref_chain();add_command(cPOPSYMLIST);create_check_return_value(ftSTRING,function_type);add_command(cRETURN_FROM_CALL);}
   | tDIM dimlist
+  | tARRAYERASE '(' arrayref ')' {add_command(cARRAYERASE);}
+  | tARRAYERASE '(' string_arrayref ')' {add_command(cARRAYERASE);}
   | tOPEN tWINDOW expression ',' expression {create_openwin(FALSE);}
   | tOPEN tWINDOW expression ',' expression ',' string_expression 
          {create_openwin(TRUE);}
@@ -384,6 +386,7 @@ statement:  /* empty */
   | tDRAW tCURVE coordinates to coordinates to coordinates to coordinates ',' string_expression {add_command(cYABDRAWCURVE);}
   | tDRAW tTRIANGLE coordinates to coordinates to coordinates ',' string_expression {add_command(cYABDRAWTRIANGLE);}
   | tDRAW tPOLYGON coordinates to coordinates to coordinates to coordinates ',' string_expression {add_command(cYABDRAWPOLYGON);}
+  | tDRAW tPOLYGON2 arrayref ',' string_expression {add_command(cYABDRAWPOLYGON2);}
   | tDRAW tFLUSH string_expression {add_command(cYABDRAWFLUSH);}
   | tSCREENSHOT coordinates to coordinates ',' string_expression {add_command(cYABSCREENSHOT);}
 /* yab widgets. The last string of a creation command names the view the widget

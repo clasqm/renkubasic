@@ -1,0 +1,40 @@
+// RenkuBASIC CLI test: arrayerase
+// Derived from: yab 1.8.3 yabasic.bison (tARRAYERASE) and symbol.c,
+//               YabInterface's erasearray(), which removes an array's storage
+//               so the name can be dimensioned again.
+//
+// `arrayerase a()` drops the array behind the name: the symbol stays, but it no
+// longer holds an array, so a later `dim` may give it a new and smaller shape.
+// Without the erase, a second `dim` with smaller bounds keeps the old array,
+// which is what makes the size below a proof that the erase happened. String
+// arrays lose their strings the same way, and the new elements come back empty.
+//
+// yab also prints `array 'x()' is Deleted` on success; this port leaves that
+// debug line out, and the test would not see it here either.
+
+import harness
+
+dim a(4)
+a(0) = 1
+a(4) = 5
+arrayerase(a())
+
+// A fresh, smaller array: without the erase this dim would leave the old five
+// elements in place.
+dim a(1)
+assert_eq(arraysize(a(), 1), 1, "the erased array takes its new size")
+assert_eq(a(0), 0, "the new array starts zeroed")
+assert_eq(a(1), 0, "the last new element is zeroed too")
+
+dim s$(2)
+s$(0) = "first"
+s$(2) = "last"
+arrayerase(s$())
+
+dim s$(1)
+assert_eq(arraysize(s$(), 1), 1, "the erased string array takes its new size")
+assert_str$(s$(0), "", "the new string array starts empty")
+assert_str$(s$(1), "", "the last new string element is empty")
+
+print "c032 done"
+exit 0

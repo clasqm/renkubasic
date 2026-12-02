@@ -346,6 +346,7 @@ FLUSH return tFLUSH;
 ELLIPSE return tELLIPSE;
 ARC return tARC;
 POLYGON return tPOLYGON;
+POLYGON2 return tPOLYGON2;
 ROUNDRECT return tROUNDRECT;
 SCREENSHOT return tSCREENSHOT;
 BFILESIZE return tBFILESIZE;
@@ -367,6 +368,7 @@ LET return tLET;
 ARRAYDIM return tARDIM;
 ARRAYDIMENSION return tARDIM;
 ARRAYSIZE return tARSIZE;
+ARRAYERASE return tARRAYERASE;
 NUMPARAM(S)?({WS}*\({WS}*\))? {yylval.symbol=(char *)my_strdup("numparams"); return tSYMBOL;}
 BIND return tBIND;
 

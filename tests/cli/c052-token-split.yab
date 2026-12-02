@@ -2,9 +2,10 @@
 // Derived from: the token/split chapters of the yabasic 2.92.1 manual and the
 //               use of split() in yab 1.8.3 Examples/Checkbox.yab.
 //
-// Note: the grammar of yabasic 2.92.1 still contains rules for tokenalt(),
-// splitalt() and arrayerase(), but no keyword reaches them; they are dead
-// syntax and are therefore not tested (see docs/platform-inventory.md).
+// Note: the grammar of yabasic 2.92.1 still contains rules for tokenalt() and
+// splitalt(), but no keyword reaches them; they are dead syntax and are
+// therefore not tested (see docs/platform-inventory.md). arrayerase() is
+// reached through yab's keyword and is tested in c032.
 
 import harness
 

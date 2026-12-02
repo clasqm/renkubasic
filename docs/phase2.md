@@ -2411,3 +2411,66 @@ Checked here (Linux, no app_server): the stub rebuilt and `c058`/`c059` exit 0
 against its fixed two-zone list, which pins the list shape but cannot show the
 spelling Haiku uses; `rk_yab.cpp` is unchanged apart from `fill_timezones()` and
 still syntax-checks against the Haiku headers.
+
+## Round 30: `arrayerase` and `draw polygon2`
+
+Both commands exist in yab's grammar and neither can run in yab itself.
+`arrayerase()` reaches a real `erasearray()` in yab's `symbol.c`, which frees the
+array and prints `array 'x()' is Deleted`. `draw polygon2` is commented out in
+every layer: the `case cPOLYGON2` in `main.c`, `drawpolygon2()` in `graphic.c`,
+`YabInterface::DrawPolygon2()` and `yi_DrawPolygon2()`. Its grammar is
+`tDRAW tPOLYGON2 '(' arrayref ',' string_expression ')'`, while yab's own
+commented example writes `draw polygon2 poly(0), "Example"`; the grammar and the
+example do not agree, and the implementation never settled which one was meant.
+This round implements what each command was evidently for.
+
+**`arrayerase a()`** removes the array behind the name. The elements are freed
+(a string array frees each string), the array structure goes too, and the
+symbol stays without one. That is yab's shape: a later `dim` may give the name a
+new size, which it cannot do to an existing array whose bounds only grow, and
+using the name in between is the usual "array is not defined" error. Unlike
+yab, this port prints nothing on success: yab's `array 'x()' is Deleted` line is
+debug output, and a statement should not change a program's output. The
+`arrayerase` keyword takes the same `a()` and `s$()` references `arraysize` and
+`arraydim` do, numeric and string.
+
+**`draw polygon2 array(), view$`** draws one closed polygon from a
+one-dimensional numeric array holding x,y pairs in order: `array(0), array(1)`
+is the first point, `array(2), array(3)` the second, and so on. The port needs at
+least three complete pairs and an even number of elements, and rejects a
+multi-dimensional array with the reason in the error. Like `draw polygon`, it
+strokes the outline in the view's high colour and closes the shape. The syntax
+has no outer parentheses around the arguments, unlike yab's rule: yab never ran
+the command, its own example omits them, and every other `draw` statement in
+this port is written the same way. A program written to the dead yab rule would
+not have run in yab either.
+
+Grammar and glue: `ARRAYERASE` is a new keyword next to `ARRAYDIM`/
+`ARRAYSIZE`, with rules `tARRAYERASE '(' arrayref ')'` and its string form;
+`POLYGON2` sits next to `POLYGON`, and the draw rule is
+`tDRAW tPOLYGON2 arrayref ',' string_expression`. In `enum functions`'s
+neighbourhood, `cARRAYERASE` follows `cARSIZE` (it is an array command, not a
+yab GUI one) and is dispatched to the new `erasearray()` in `src/symbol.c`;
+`cYABDRAWPOLYGON2` follows `cYABDRAWPOLYGON` and is handled in
+`src/yabcompat/rk_yab_cmd.c`, which pops the view name, then the array
+reference, resolves the array and calls `rk_yab_draw_polygon2()`. The grammar
+still has exactly six shift/reduce conflicts in five states; the state numbers
+moved to 887, 889, 1512, 1518 (two) and 1832.
+
+Tests: `tests/cli/c032-array-erase.yab` erases a numeric and a string array and
+proves the erase by dimensioning each name smaller afterwards (without the
+erase, `dim` keeps the larger old array), checking the fresh elements are zero
+or empty. `tests/gui/g0101-view-draw.yab` gains a `draw polygon2` triangle from
+a six-element array beside the existing `draw polygon`.
+
+Checked here (Linux, no app_server): bison exit 0 with six conflicts in five
+states, flex regenerated, `rk_yab.cpp` syntax-checked against the Haiku headers,
+the stub rebuilt, `c032` exits 0 and reports no compatibility problems under
+`--check`, `g0101` parses under `--check` with no problems, the CLI suite is
+40 passed, 0 failed, 10 skipped, and the stub accepts a `draw polygon2`
+statement and rejects an odd-element, too-small, undefined and two-dimensional
+array with the expected messages. The drawn polygon itself can only be seen on
+Haiku.
+
+Next slice: the remaining `bitmap get` forms, `"mime16"`/`"mime32"` and the
+numeric-size icon form, which share `BIconUtils` and the same icon lookup.

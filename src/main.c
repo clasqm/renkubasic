@@ -1206,6 +1206,7 @@ static void initialize(void)
   cexplanation[cARRAYLINK] = "ARRAYLINK";
   cexplanation[cPUSHARRAYREF] = "PUSHARRAYREF";
   cexplanation[cARDIM] = "ARRAYDIMENSION";
+  cexplanation[cARRAYERASE] = "ARRAYERASE";
   cexplanation[cARSIZE] = "ARRAYSIZE";
   cexplanation[cUSER_FUNCTION] = "USER_FUNCTION";
   cexplanation[cFUNCTION_OR_ARRAY] = "FUNCTION_OR_ARRAY";
@@ -1307,6 +1308,7 @@ static void initialize(void)
   cexplanation[cYABDRAWCURVE] = "YABDRAWCURVE";
   cexplanation[cYABDRAWTRIANGLE] = "YABDRAWTRIANGLE";
   cexplanation[cYABDRAWPOLYGON] = "YABDRAWPOLYGON";
+  cexplanation[cYABDRAWPOLYGON2] = "YABDRAWPOLYGON2";
   cexplanation[cYABDRAWFLUSH] = "YABDRAWFLUSH";
   cexplanation[cYABSCREENSHOT] = "YABSCREENSHOT";
   cexplanation[cYABLAYOUT] = "YABLAYOUT";
@@ -1990,6 +1992,9 @@ static void run_it()
       case cDIM:
         dim(currcmd);
         DONE;
+      case cARRAYERASE:
+        erasearray(currcmd);
+        DONE;
       case cDECIDE:
         decide();
         DONE;
@@ -2069,6 +2074,7 @@ static void run_it()
       case cYABDRAWCURVE:
       case cYABDRAWTRIANGLE:
       case cYABDRAWPOLYGON:
+      case cYABDRAWPOLYGON2:
       case cYABDRAWFLUSH:
       case cYABSCREENSHOT:
       case cYABLAYOUT:

@@ -104,6 +104,11 @@ int rk_yab_draw_arc(double cx, double cy, double rx, double ry, double from,
 int rk_yab_draw_curve(const double *xy, const char *view);
 int rk_yab_draw_triangle(const double *xy, const char *view);
 int rk_yab_draw_polygon(const double *xy, const char *view);
+/* The same, from an array of x,y pairs: `points` complete pairs are drawn as
+   one closed polygon. `draw polygon2 array(), view$` passes the array's values
+   in order, so the array must hold an even number of them and at least three
+   points. */
+int rk_yab_draw_polygon2(const double *xy, int points, const char *view);
 
 /* Copy the view's surface into its window and redraw it. */
 int rk_yab_draw_flush(const char *view);

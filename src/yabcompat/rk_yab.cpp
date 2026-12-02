@@ -3153,6 +3153,27 @@ int rk_yab_draw_polygon(const double *xy, const char *view_name) {
   return 1;
 }
 
+int rk_yab_draw_polygon2(const double *xy, int points, const char *view_name) {
+  clear_error();
+  YabView *view = find_view(view_name);
+  if (!view || !xy || points < 3) {
+    snprintf(g_error, sizeof(g_error),
+             "draw polygon2: view '%s' does not exist",
+             view_name ? view_name : "");
+    return 0;
+  }
+  BPoint *poly = new BPoint[points];
+  for (int i = 0; i < points; i++) {
+    poly[i].Set((float)xy[2 * i], (float)xy[2 * i + 1]);
+  }
+  view->canvas->Lock();
+  view->view->SetHighColor(view->high);
+  view->view->StrokePolygon(poly, points, true);
+  view->canvas->Unlock();
+  delete[] poly;
+  return 1;
+}
+
 int rk_yab_draw_flush(const char *view_name) {
   clear_error();
   YabView *view = find_view(view_name);
