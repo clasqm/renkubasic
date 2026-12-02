@@ -548,6 +548,12 @@ int rk_yab_bitmap_get(const char *id, const char *option, const char *argument);
    passes the number straight to GetTrackerIcon, whose only sizes are 16 and
    32; any other number is an error here rather than a different icon. */
 int rk_yab_bitmap_get_size(double size, const char *id, const char *path);
+/* `bitmap get x1, y1 to x2, y2, id, source`: copy that rectangle of another
+   bitmap, or of a view's canvas, into a new bitmap. yab's loop has an
+   off-by-one size and never keeps the new bitmap; this port copies the whole
+   rectangle and registers it, so `draw bitmap` can use it. */
+int rk_yab_bitmap_get_area(double x1, double y1, double x2, double y2,
+                           const char *id, const char *source);
 /* `draw image x, y, file, view`: load a picture file with the translation kit
    and draw it into a view or a bitmap. The answer is yab's: 0 when the picture
    was drawn, 1 when the file cannot be opened, 2 with no translator roster, 3

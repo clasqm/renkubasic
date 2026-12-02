@@ -508,6 +508,7 @@ statement:  /* empty */
   | tBITMAP expression ',' expression ',' string_expression {add_command(cYABBITMAP);}
   | tBITMAP tGET string_expression ',' string_expression ',' string_expression {add_command(cYABBITMAPGET);}
   | tBITMAP tGET expression ',' string_expression ',' string_expression {add_command(cYABBITMAPGETSIZE);}
+  | tBITMAP tGET expression ',' expression tTO expression ',' expression ',' string_expression ',' string_expression {add_command(cYABBITMAPGETAREA);}
   | tBITMAP tREMOVE string_expression {add_command(cYABBITMAPREMOVE);}
   | tDRAW tBITMAP expression ',' expression ',' string_expression ',' string_expression ',' string_expression {add_command(cYABBITMAPDRAW);}
   | tDRAW tBITMAP expression ',' expression tTO expression ',' expression ',' string_expression ',' string_expression ',' string_expression {add_command(cYABBITMAPDRAW2);}

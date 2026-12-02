@@ -1089,6 +1089,17 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_bitmap_get_size(size, id, path));
     break;
   }
+  case cYABBITMAPGETAREA: {
+    char *source = take_string();
+    char *id = take_string();
+    double y2 = take_number();
+    double x2 = take_number();
+    double y1 = take_number();
+    double x1 = take_number();
+
+    expect(rk_yab_bitmap_get_area(x1, y1, x2, y2, id, source));
+    break;
+  }
   case cYABBITMAPREMOVE: {
     char *id = take_string();
 

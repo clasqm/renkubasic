@@ -7189,6 +7189,73 @@ int rk_yab_bitmap_get_size(double size, const char *id, const char *path) {
   return bitmap_file_icon(id, path, (int)size);
 }
 
+int rk_yab_bitmap_get_area(double x1d, double y1d, double x2d, double y2d,
+                           const char *id, const char *source_name) {
+  clear_error();
+  BBitmap *source = NULL;
+
+  if (!bitmap_name_ok(id)) {
+    return 0;
+  }
+  /* yab looks for a bitmap whose child view carries the name, then for a
+     canvas view of that name; RenkuBASIC keeps bitmap names on the entry, so
+     it asks its own registries. */
+  YabBitmap *bitmap = find_bitmap(source_name ? source_name : "");
+  if (bitmap) {
+    source = bitmap->bitmap;
+  } else {
+    YabView *view = find_view(source_name ? source_name : "");
+    if (view) {
+      source = view->canvas;
+    }
+  }
+  if (!source) {
+    snprintf(g_error, sizeof(g_error),
+             "bitmap get: '%s' is not a bitmap or a view",
+             source_name ? source_name : "");
+    return 0;
+  }
+
+  int x1 = (int)x1d;
+  int y1 = (int)y1d;
+  int x2 = (int)x2d;
+  int y2 = (int)y2d;
+  int source_width = (int)source->Bounds().Width() + 1;
+  int source_height = (int)source->Bounds().Height() + 1;
+
+  if (x2 < x1 || y2 < y1 || x1 < 0 || y1 < 0 || x2 >= source_width ||
+      y2 >= source_height) {
+    snprintf(g_error, sizeof(g_error),
+             "bitmap get: %d, %d to %d, %d is outside '%s'", x1, y1, x2, y2,
+             source_name ? source_name : "");
+    return 0;
+  }
+
+  int width = x2 - x1 + 1;
+  int height = y2 - y1 + 1;
+  BBitmap *target = create_bitmap(width, height, id);
+  if (!target) {
+    set_error("bitmap get: could not allocate the bitmap");
+    return 0;
+  }
+
+  source->Lock();
+  copy_pixels(source, x1, y1, target, 0, 0, width, height);
+  source->Unlock();
+  if (source->ColorSpace() == B_RGB32) {
+    /* A view's canvas carries no alpha; the copy must not look transparent. */
+    uint8 *bits = (uint8 *)target->Bits();
+    int32 row = target->BytesPerRow();
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        bits[(size_t)y * row + (size_t)x * 4 + 3] = 255;
+      }
+    }
+  }
+  keep_bitmap(id, target);
+  return 1;
+}
+
 int rk_yab_bitmap_remove(const char *id) {
   clear_error();
   YabBitmap *previous = NULL;

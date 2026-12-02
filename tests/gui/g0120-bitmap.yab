@@ -32,6 +32,13 @@ draw bitmap 0, 0, "rk_bmp", "alpha", "rk_bmp_view"
 // one edge keeps the bitmap's aspect ratio from the other edge.
 draw bitmap 180, 20 to 300, 100, "rk_bmp", "alpha", "rk_bmp_view"
 draw bitmap 20, 160 to 140, -1, "rk_bmp", "copy", "rk_bmp_view"
+
+// bitmap get copies a rectangle of another bitmap, or of a view, into a new
+// bitmap that can be drawn like any other.
+bitmap get 10, 10 to 60, 40, "rk_part", "rk_bmp"
+bitmap get 0, 0 to 100, 50, "rk_view_part", "rk_bmp_view"
+draw bitmap 160, 170, "rk_part", "copy", "rk_bmp_view"
+draw bitmap 240, 170, "rk_view_part", "copy", "rk_bmp_view"
 draw flush "rk_bmp_view"
 
 // A second capture must work after drawing the bitmap.
@@ -55,6 +62,8 @@ bitmap remove "rk_mime32"
 bitmap remove "rk_file16"
 
 // Bitmaps can be removed again.
+bitmap remove "rk_part"
+bitmap remove "rk_view_part"
 bitmap remove "rk_bmp"
 
 sleep 0.1

@@ -200,9 +200,9 @@ like `rk_gui_save_png()`.
   `bitmap w, h, id`, `bitmap get id, "path", file`,
   `bitmap get id, "mime16"|"mime32", type`, `bitmap get 16|32, id, file`,
   `bitmap remove id`, `draw bitmap x, y, id, mode, view` and
-  `draw bitmap x1, y1 to x2, y2, id, mode, view` work. Not ported: `bitmap get`
-  copying a screen area, and `canvas drag`. Each is an error naming the command,
-  not a silent no-op.
+  `draw bitmap x1, y1 to x2, y2, id, mode, view` and
+  `bitmap get x1, y1 to x2, y2, id, source` work. Not ported: `canvas drag`.
+  It is an error naming the command, not a silent no-op.
 * **`draw image` covers yab's four-argument form.** `draw image x, y, file,
   view` loads any picture a translator reads and answers yab's codes; the `to`
   form (a rectangle to scale the picture into) needs six arguments and the
@@ -2582,3 +2582,37 @@ aspect-preserved `-1` blit both draw on Haiku.
 
 Next slice: `bitmap get` copying a screen area
 (`bitmap get x1, y1 to x2, y2, id, from$`).
+
+## Round 33: `bitmap get` from an area
+
+`bitmap get x1, y1 to x2, y2, id, source` copies a rectangle of another bitmap,
+or of a view's canvas, into a new bitmap. yab's `YabInterface::BitmapGet(BRect,
+…)` searches its bitmap list for the entry whose child view carries the source
+name, then walks its canvas list for a view of that name, checks the rectangle
+against the source bounds and copies the raw `B_RGBA32` pixels row by row.
+
+yab's copy has two defects that make the result unusable: the new bitmap is
+allocated `Width()-1` by `Height()-1` and its copy loop uses the same short
+width, so the right column and bottom row of the named rectangle are dropped;
+and the new bitmap is never added to `yabbitmaps`, so it leaks and no later
+`draw bitmap` can find it. RenkuBASIC copies the whole inclusive rectangle
+(`x2 - x1 + 1` by `y2 - y1 + 1`) and registers the result under `id`, so the
+form is useful: the test copies from a bitmap and from a view and draws both
+results.
+
+A view's canvas is `B_RGB32`, which has no alpha channel; the copy sets the
+alpha byte to 255 so the piece does not come out transparent. A rectangle that
+is reversed or outside the source is an error naming the bounds. As with the
+scaled `draw bitmap`, the keyword `to` is `tTO` here rather than the `to`
+nonterminal, for the same reason: the statement must stay distinguishable from
+the numeric-size `bitmap get`. The conflict count is still exactly six, now in
+states 888, 890, 1516, 1522 (two) and 1842.
+
+Checked here (Linux, no app_server): bison exit 0 with six conflicts, flex
+regenerated, `rk_yab.cpp` syntax-checked against the Haiku headers, the stub
+rebuilt, a scratch program creates both kinds of area bitmap and draws and
+removes them, `g0120` parses under `--check` with no problems, and the CLI suite
+stays at 40 passed, 0 failed, 10 skipped. Pixel copying and the bounds error can
+only be seen on Haiku.
+
+Next slice: `canvas drag`.
