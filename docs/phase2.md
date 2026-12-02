@@ -2574,8 +2574,11 @@ Checked here (Linux, no app_server): bison exit 0 with six conflicts in five
 states, flex regenerated, `rk_yab.cpp` syntax-checked against the Haiku headers,
 the stub rebuilt, a scratch program exercises the rectangle form and all three
 `-1` cases against the stub, `g0120` parses under `--check` with no problems,
-and the CLI suite stays at 40 passed, 0 failed, 10 skipped. The scaled pixels
-can only be seen on Haiku.
+and the CLI suite stays at 40 passed, 0 failed, 10 skipped.
+
+The Haiku run for `2d37363` is green: CLI 48 passed, 0 failed, 2 skipped; GUI
+22 passed, 0 failed with `g0120-bitmap` passing, so the stretched blit and the
+aspect-preserved `-1` blit both draw on Haiku.
 
 Next slice: `bitmap get` copying a screen area
 (`bitmap get x1, y1 to x2, y2, id, from$`).
