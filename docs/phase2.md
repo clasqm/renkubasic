@@ -2309,8 +2309,9 @@ option.
 
 **`timezones_available$`** lists the zone IDs
 `BLocaleRoster::GetAvailableTimeZones()` returns, one per line, each line ending
-with a newline. It is rebuilt on every call, so a changed Time preference is
-seen without restarting the program.
+with a newline. Haiku stores each ID under the field name `timeZone` (capital
+Z). It is rebuilt on every call, so a changed Time preference is seen without
+restarting the program.
 
 **`default_timezone`** is the one command whose yab meaning was never settled:
 yab typed it as a number and returned nothing, so there is no behaviour to
@@ -2367,3 +2368,43 @@ use, and a vector format, if RenkuBASIC takes one on, should be Haiku's HVIF in
 a later version. The gaps list has the reasoning.
 
 Next slice: `arrayerase` and `draw polygon2`.
+
+## Round 29 on Haiku
+
+The build of `33cfaf9` and `a5023df` was clean, the GUI suite was green (22
+passed, 0 failed, 0 skipped) and the manual sweep `m0100` to `m0113` passed. The
+CLI suite was 45 passed, 2 failed, 2 skipped: `c058-timezones-available` and
+`c059-default-timezone` failed because `timezones_available$` answered nothing
+(`the system has time zones -- condition is false` and `the zone list is not
+empty -- condition is false`). `c057-language-available` passed against the real
+roster.
+
+The zone list was empty because the field name was wrong, not because Haiku has
+no zones. `BLocaleRoster::GetAvailableTimeZones()` in
+`src/kits/locale/LocaleRoster.cpp` adds every entry with
+`timeZones->AddString("timeZone", zoneID)` -- capital Z. The port read
+`"timezone"`, so `FindString()` found nothing in a message that was full. yab's
+own commented-out attempt guessed `"timezones"`; neither spelling is the one
+the call uses. `fill_timezones()` now reads `"timeZone"` and falls back to
+`"timezone"` only when the first name has no entry.
+
+`m0113` printed:
+
+```
+before: 0
+move the pointer over the grey view and press Command+K
+then move it off the view and press Command+J (or press Done)
+message: [rk_mi_win:_Activated|]
+message: [rk_mi_done|]
+outside: 0
+m0113 done
+```
+
+The Done path is right, but there is no `message: [...check|]` line, so
+`Command+K` was not pressed and the `inside:` line is missing. The shortcut
+check still needs an eyes-on run with the pointer over the grey view.
+
+Checked here (Linux, no app_server): the stub rebuilt and `c058`/`c059` exit 0
+against its fixed two-zone list, which pins the list shape but cannot show the
+spelling Haiku uses; `rk_yab.cpp` is unchanged apart from `fill_timezones()` and
+still syntax-checks against the Haiku headers.

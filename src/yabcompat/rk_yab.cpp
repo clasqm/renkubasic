@@ -6227,8 +6227,14 @@ static void fill_timezones(void) {
     return;
   }
 
+  /* Haiku stores each zone under "timeZone"; older notes on the call spell the
+     field "timezone", so the first of the two names that has an entry is read. */
+  const char *field = "timeZone";
   const char *zone = NULL;
-  for (int32 i = 0; zones.FindString("timezone", i, &zone) == B_OK; i++) {
+  if (zones.FindString(field, 0, &zone) != B_OK) {
+    field = "timezone";
+  }
+  for (int32 i = 0; zones.FindString(field, i, &zone) == B_OK; i++) {
     if (zone) {
       g_timezone_list << zone << "\n";
     }
