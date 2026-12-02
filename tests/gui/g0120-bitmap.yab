@@ -27,6 +27,11 @@ assert_true(bfilesize("rk-shot.png") > 100, "screenshot written")
 bitmap get "rk_bmp", "path", "rk-shot.png"
 draw bitmap 0, 0, "rk_bmp", "copy", "rk_bmp_view"
 draw bitmap 0, 0, "rk_bmp", "alpha", "rk_bmp_view"
+
+// The rectangle form stretches the whole bitmap into the rectangle, and -1 on
+// one edge keeps the bitmap's aspect ratio from the other edge.
+draw bitmap 180, 20 to 300, 100, "rk_bmp", "alpha", "rk_bmp_view"
+draw bitmap 20, 160 to 140, -1, "rk_bmp", "copy", "rk_bmp_view"
 draw flush "rk_bmp_view"
 
 // A second capture must work after drawing the bitmap.

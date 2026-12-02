@@ -510,6 +510,7 @@ statement:  /* empty */
   | tBITMAP tGET expression ',' string_expression ',' string_expression {add_command(cYABBITMAPGETSIZE);}
   | tBITMAP tREMOVE string_expression {add_command(cYABBITMAPREMOVE);}
   | tDRAW tBITMAP expression ',' expression ',' string_expression ',' string_expression ',' string_expression {add_command(cYABBITMAPDRAW);}
+  | tDRAW tBITMAP expression ',' expression tTO expression ',' expression ',' string_expression ',' string_expression ',' string_expression {add_command(cYABBITMAPDRAW2);}
   | tOPEN tPRINTER {create_openprinter(0);}
   | tOPEN tPRINTER string_expression {create_openprinter(1);}
   | tCLOSE tPRINTER {add_command(cCLOSEPRN);}

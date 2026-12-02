@@ -533,6 +533,13 @@ int rk_yab_bitmap(double width, double height, const char *id);
    "blend", matched case-insensitively anywhere in the string. */
 int rk_yab_bitmap_draw(double x, double y, const char *id, const char *mode,
                        const char *view);
+/* `draw bitmap x1, y1 to x2, y2, id, mode, view`: the whole bitmap stretched
+   into the rectangle. yab's -1 sentinels are kept: x2 (or y2) of -1 keeps the
+   bitmap's aspect ratio from the other side, and both -1 draw it at its own
+   size from x1,y1. */
+int rk_yab_bitmap_draw_rect(double x1, double y1, double x2, double y2,
+                            const char *id, const char *mode,
+                            const char *view);
 /* `bitmap get id, option, argument`: an icon for a file (the option contains
    "path", 32 pixels) or for a MIME type (it contains "mime", case-insensitive:
    "mime16" gives 16 pixels, "mime32" 32), matched the way yab matches them. */

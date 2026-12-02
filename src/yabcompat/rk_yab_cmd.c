@@ -1061,6 +1061,18 @@ void rk_yab_command(struct command *cmd) {
     expect(rk_yab_bitmap_draw(x, y, id, mode, view));
     break;
   }
+  case cYABBITMAPDRAW2: {
+    char *view = take_string();
+    char *mode = take_string();
+    char *id = take_string();
+    double y2 = take_number();
+    double x2 = take_number();
+    double y1 = take_number();
+    double x1 = take_number();
+
+    expect(rk_yab_bitmap_draw_rect(x1, y1, x2, y2, id, mode, view));
+    break;
+  }
   case cYABBITMAPGET: {
     char *argument = take_string();
     char *option = take_string();

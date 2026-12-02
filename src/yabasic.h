@@ -428,7 +428,8 @@ enum cmd_type {
     cYABCLIPBOARDCOPY,
     /* yab's bitmaps: an offscreen pixel buffer that `draw bitmap` blits into a
        view, used for double buffering and for tracker icons. */
-    cYABBITMAP, cYABBITMAPDRAW, cYABBITMAPGET, cYABBITMAPGETSIZE,
+    cYABBITMAP, cYABBITMAPDRAW, cYABBITMAPDRAW2, cYABBITMAPGET,
+    cYABBITMAPGETSIZE,
     cYABBITMAPREMOVE,
     /* yab's file attributes: typed metadata on a file, read and written
        through BNode rather than through the GUI. */

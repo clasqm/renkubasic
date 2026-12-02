@@ -7011,6 +7011,57 @@ int rk_yab_bitmap_draw(double x, double y, const char *id, const char *mode_name
   return 1;
 }
 
+int rk_yab_bitmap_draw_rect(double x1, double y1, double x2, double y2,
+                            const char *id, const char *mode_name,
+                            const char *view_name) {
+  clear_error();
+  YabBitmap *bitmap = find_bitmap(id);
+  YabView *view = find_view(view_name);
+  drawing_mode mode;
+
+  if (!bitmap) {
+    snprintf(g_error, sizeof(g_error), "draw bitmap: '%s' is not a bitmap",
+             id ? id : "");
+    return 0;
+  }
+  if (!view) {
+    snprintf(g_error, sizeof(g_error), "draw bitmap: view '%s' does not exist",
+             view_name ? view_name : "");
+    return 0;
+  }
+  if (!bitmap_mode(mode_name, &mode)) {
+    snprintf(g_error, sizeof(g_error), "draw bitmap: '%s' is not a drawing mode",
+             mode_name ? mode_name : "");
+    return 0;
+  }
+
+  /* yab's rectangle form stretches the whole bitmap into the rectangle. A
+     right (or bottom) of -1 keeps the bitmap's aspect ratio from the other
+     side; both -1 draw it at its own size from x1,y1. */
+  BRect source = bitmap->bitmap->Bounds();
+  BRect destination((float)x1, (float)y1, (float)x2, (float)y2);
+  float width = source.Width();
+  float height = source.Height();
+
+  if (x2 == -1 && y2 == -1) {
+    destination.Set((float)x1, (float)y1, (float)x1 + width,
+                    (float)y1 + height);
+  } else if (x2 == -1) {
+    destination.right = (float)(x1 + width * ((y2 - y1) / height));
+  } else if (y2 == -1) {
+    destination.bottom = (float)(y1 + height * ((x2 - x1) / width));
+  }
+
+  view->canvas->Lock();
+  drawing_mode previous = view->view->DrawingMode();
+  view->view->SetDrawingMode(mode);
+  view->view->DrawBitmap(bitmap->bitmap, destination);
+  view->view->SetDrawingMode(previous);
+  view->view->Sync();
+  view->canvas->Unlock();
+  return 1;
+}
+
 static icon_size icon_kind(int size) {
   return (size == 16) ? B_MINI_ICON : B_LARGE_ICON;
 }

@@ -1418,6 +1418,7 @@ static void initialize(void)
   cexplanation[cYABCLIPBOARDCOPY] = "YABCLIPBOARDCOPY";
   cexplanation[cYABBITMAP] = "YABBITMAP";
   cexplanation[cYABBITMAPDRAW] = "YABBITMAPDRAW";
+  cexplanation[cYABBITMAPDRAW2] = "YABBITMAPDRAW2";
   cexplanation[cYABBITMAPGET] = "YABBITMAPGET";
   cexplanation[cYABBITMAPGETSIZE] = "YABBITMAPGETSIZE";
   cexplanation[cYABBITMAPREMOVE] = "YABBITMAPREMOVE";
@@ -2185,6 +2186,7 @@ static void run_it()
       case cYABCLIPBOARDCOPY:
       case cYABBITMAP:
       case cYABBITMAPDRAW:
+      case cYABBITMAPDRAW2:
       case cYABBITMAPGET:
       case cYABBITMAPGETSIZE:
       case cYABBITMAPREMOVE:

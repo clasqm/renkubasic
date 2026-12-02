@@ -199,10 +199,10 @@ like `rk_gui_save_png()`.
 * **Bitmaps cover the forms the tests use, including every icon form.**
   `bitmap w, h, id`, `bitmap get id, "path", file`,
   `bitmap get id, "mime16"|"mime32", type`, `bitmap get 16|32, id, file`,
-  `bitmap remove id` and `draw bitmap x, y, id, mode, view` work. Not ported:
-  the scaling form of `draw bitmap` (`draw bitmap x1, y1 to x2, y2, …`),
-  `bitmap get` copying a screen area, and `canvas drag`. Each is an error naming
-  the command, not a silent no-op.
+  `bitmap remove id`, `draw bitmap x, y, id, mode, view` and
+  `draw bitmap x1, y1 to x2, y2, id, mode, view` work. Not ported: `bitmap get`
+  copying a screen area, and `canvas drag`. Each is an error naming the command,
+  not a silent no-op.
 * **`draw image` covers yab's four-argument form.** `draw image x, y, file,
   view` loads any picture a translator reads and answers yab's codes; the `to`
   form (a rectangle to scale the picture into) needs six arguments and the
@@ -2533,6 +2533,49 @@ shapes against the stub, and the CLI suite stays at 40 passed, 0 failed, 10
 skipped. The icons themselves need Haiku's MIME database and a real file, so
 what they look like can only be seen there.
 
+The build of `0729d9a` and `d351853` was clean and both suites were green: CLI
+48 passed, 0 failed, 2 skipped, GUI 22 passed, 0 failed, 0 skipped, with
+`g0120-bitmap` among the passes, so `mime16`, `mime32` and the numeric-size form
+all created, drew and removed their icons on Haiku.
+
 Next slice: the scaling form of `draw bitmap`,
 `draw bitmap x1, y1 to x2, y2, id, mode, view`, which yab routes to a second
 opcode with two rectangles.
+
+## Round 32: the scaling `draw bitmap`
+
+yab gives `draw bitmap` a second rectangle form,
+`draw bitmap x1, y1 to x2, y2, id, mode, view`, through the `BRect` overload of
+`YabInterface::BitmapDraw()`. It stretches the whole bitmap into the rectangle.
+yab also reads a right or bottom of `-1` as "keep the aspect ratio" from the
+other side, and `-1` for both as the bitmap's own size. Its view path sets
+`newframe` to the bitmap's bounds in that last case, losing `x1, y1`; this port
+keeps the position.
+
+The grammar needed care, because `to` in this grammar is `',' | tTO`: yab's
+`coordinates to coordinates` is a token sequence a 2-number `bitmap` statement
+can also start. Writing the rectangle form with the `to` nonterminal produced 53
+shift/reduce conflicts; the statement now spells the keyword `tTO` directly, so
+`draw bitmap x1, y1 to x2, y2, ...` parses without a new conflict and a
+comma-separated rectangle (which yab's grammar would also accept) does not. The
+conflict count is back to exactly six, in the same five states (888, 890, 1515,
+1521 with two, 1839).
+
+The rectangle form accepts the same eight drawing modes as the two-argument
+form; yab's overload only handles `copy` and `alpha` and rejects the others. The
+new opcode `cYABBITMAPDRAW2` sits after `cYABBITMAPDRAW` and calls
+`rk_yab_bitmap_draw_rect()`, which computes the destination rectangle and calls
+`BView::DrawBitmap(bitmap, rect)`, the form that scales the whole bitmap.
+
+`tests/gui/g0120-bitmap.yab` gains an ordinary stretched blit and one with
+`-1` on the bottom edge, both captured in its second screenshot.
+
+Checked here (Linux, no app_server): bison exit 0 with six conflicts in five
+states, flex regenerated, `rk_yab.cpp` syntax-checked against the Haiku headers,
+the stub rebuilt, a scratch program exercises the rectangle form and all three
+`-1` cases against the stub, `g0120` parses under `--check` with no problems,
+and the CLI suite stays at 40 passed, 0 failed, 10 skipped. The scaled pixels
+can only be seen on Haiku.
+
+Next slice: `bitmap get` copying a screen area
+(`bitmap get x1, y1 to x2, y2, id, from$`).
