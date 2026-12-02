@@ -2,6 +2,10 @@
 //
 // Run with:  tests/run-tests.sh --suite manual --filter m0115
 //
+// No physical printer is needed: add a virtual printer in the Printers preflet
+// first, either PDF Writer (from HaikuDepot) or the built-in Preview driver.
+// With PDF Writer the job also asks for the output PDF's path.
+//
 // A human must confirm:
 //   * `open printer` with no filename opens no dialog of its own
 //   * `close printer` puts up the print job dialog, where a printer can be
