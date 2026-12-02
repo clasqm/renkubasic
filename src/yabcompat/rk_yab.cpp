@@ -59,6 +59,7 @@
 #include <Message.h>
 #include <Messenger.h>
 #include <Node.h>
+#include <MimeType.h>
 #include <NodeInfo.h>
 #include <OS.h>
 #include <OutlineListView.h>
@@ -7010,47 +7011,14 @@ int rk_yab_bitmap_draw(double x, double y, const char *id, const char *mode_name
   return 1;
 }
 
-int rk_yab_bitmap_get(const char *id, const char *option, const char *argument) {
-  clear_error();
-  BString text(option ? option : "");
+static icon_size icon_kind(int size) {
+  return (size == 16) ? B_MINI_ICON : B_LARGE_ICON;
+}
 
-  if (!id || !*id) {
-    set_error("bitmap get: a bitmap needs a name");
-    return 0;
-  }
-  if (find_bitmap(id)) {
-    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' is already a bitmap",
-             id);
-    return 0;
-  }
-  /* Only the file form is ported: yab's "mime16" and "mime32" ask the MIME
-     database for an application icon, which no test or example here uses. */
-  if (text.IFindFirst("path") < 0) {
-    snprintf(g_error, sizeof(g_error),
-             "bitmap get: '%s' is not an option (only \"path\")",
-             option ? option : "");
-    return 0;
-  }
-  BNode node(argument ? argument : "");
-  if (node.InitCheck() != B_OK) {
-    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' cannot be opened",
-             argument ? argument : "");
-    return 0;
-  }
-  BNodeInfo info(&node);
-  BBitmap *icon = new BBitmap(BRect(0.0f, 0.0f, 31.0f, 31.0f), B_CMAP8);
-  if (!icon || icon->InitCheck() != B_OK) {
-    delete icon;
-    set_error("bitmap get: could not allocate the icon");
-    return 0;
-  }
-  if (info.GetTrackerIcon(icon, B_LARGE_ICON) != B_OK) {
-    delete icon;
-    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' has no icon",
-             argument ? argument : "");
-    return 0;
-  }
-  BBitmap *target = create_bitmap(32, 32, id);
+/* Paste a B_CMAP8 icon into a new yab bitmap `size` pixels square. */
+static int bitmap_from_icon(const char *id, BBitmap *icon, int size) {
+  BBitmap *target = create_bitmap(size, size, id);
+
   if (!target) {
     delete icon;
     return 0;
@@ -7066,6 +7034,108 @@ int rk_yab_bitmap_get(const char *id, const char *option, const char *argument) 
   delete icon;
   keep_bitmap(id, target);
   return 1;
+}
+
+/* The tracker icon of a file, at 16 or 32 pixels: yab's "path" option and its
+   numeric-size form both ask for this. */
+static int bitmap_file_icon(const char *id, const char *path, int size) {
+  BNode node(path ? path : "");
+
+  if (node.InitCheck() != B_OK) {
+    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' cannot be opened",
+             path ? path : "");
+    return 0;
+  }
+  BNodeInfo info(&node);
+  BBitmap *icon = new BBitmap(
+      BRect(0.0f, 0.0f, (float)(size - 1), (float)(size - 1)), B_CMAP8);
+  if (!icon || icon->InitCheck() != B_OK) {
+    delete icon;
+    set_error("bitmap get: could not allocate the icon");
+    return 0;
+  }
+  if (info.GetTrackerIcon(icon, icon_kind(size)) != B_OK) {
+    delete icon;
+    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' has no icon",
+             path ? path : "");
+    return 0;
+  }
+  return bitmap_from_icon(id, icon, size);
+}
+
+/* The application icon of a MIME type, at 16 or 32 pixels. */
+static int bitmap_mime_icon(const char *id, const char *mime_type, int size) {
+  BMimeType mime(mime_type ? mime_type : "");
+
+  if (!mime.IsValid()) {
+    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' is not a MIME type",
+             mime_type ? mime_type : "");
+    return 0;
+  }
+  BBitmap *icon = new BBitmap(
+      BRect(0.0f, 0.0f, (float)(size - 1), (float)(size - 1)), B_CMAP8);
+  if (!icon || icon->InitCheck() != B_OK) {
+    delete icon;
+    set_error("bitmap get: could not allocate the icon");
+    return 0;
+  }
+  if (mime.GetIcon(icon, icon_kind(size)) != B_OK) {
+    delete icon;
+    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' has no icon",
+             mime_type ? mime_type : "");
+    return 0;
+  }
+  return bitmap_from_icon(id, icon, size);
+}
+
+static int bitmap_name_ok(const char *id) {
+  if (!id || !*id) {
+    set_error("bitmap get: a bitmap needs a name");
+    return 0;
+  }
+  if (find_bitmap(id)) {
+    snprintf(g_error, sizeof(g_error), "bitmap get: '%s' is already a bitmap",
+             id);
+    return 0;
+  }
+  return 1;
+}
+
+int rk_yab_bitmap_get(const char *id, const char *option, const char *argument) {
+  clear_error();
+  BString text(option ? option : "");
+
+  if (!bitmap_name_ok(id)) {
+    return 0;
+  }
+  if (text.IFindFirst("path") >= 0) {
+    return bitmap_file_icon(id, argument, 32);
+  }
+  /* yab matches these anywhere in the option, case-insensitively, and tests
+     "mime32" before the plain MIME case. */
+  if (text.IFindFirst("mime") >= 0) {
+    return bitmap_mime_icon(id, argument,
+                            text.IFindFirst("mime32") >= 0 ? 32 : 16);
+  }
+  snprintf(g_error, sizeof(g_error),
+           "bitmap get: '%s' is not an option (\"path\", \"mime16\" or "
+           "\"mime32\")",
+           option ? option : "");
+  return 0;
+}
+
+int rk_yab_bitmap_get_size(double size, const char *id, const char *path) {
+  clear_error();
+
+  if (!bitmap_name_ok(id)) {
+    return 0;
+  }
+  if ((int)size != 16 && (int)size != 32) {
+    snprintf(g_error, sizeof(g_error),
+             "bitmap get: %d is not an icon size (16 or 32)", (int)size);
+    return 0;
+  }
+  return bitmap_file_icon(id, path, (int)size);
 }
 
 int rk_yab_bitmap_remove(const char *id) {

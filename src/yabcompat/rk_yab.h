@@ -533,9 +533,14 @@ int rk_yab_bitmap(double width, double height, const char *id);
    "blend", matched case-insensitively anywhere in the string. */
 int rk_yab_bitmap_draw(double x, double y, const char *id, const char *mode,
                        const char *view);
-/* `bitmap get id, option, path`: an icon for a file ("path") or a MIME type
-   ("mime16", "mime32"). */
+/* `bitmap get id, option, argument`: an icon for a file (the option contains
+   "path", 32 pixels) or for a MIME type (it contains "mime", case-insensitive:
+   "mime16" gives 16 pixels, "mime32" 32), matched the way yab matches them. */
 int rk_yab_bitmap_get(const char *id, const char *option, const char *argument);
+/* `bitmap get size, id, path`: the file's tracker icon at a numeric size. yab
+   passes the number straight to GetTrackerIcon, whose only sizes are 16 and
+   32; any other number is an error here rather than a different icon. */
+int rk_yab_bitmap_get_size(double size, const char *id, const char *path);
 /* `draw image x, y, file, view`: load a picture file with the translation kit
    and draw it into a view or a bitmap. The answer is yab's: 0 when the picture
    was drawn, 1 when the file cannot be opened, 2 with no translator roster, 3

@@ -196,13 +196,13 @@ like `rk_gui_save_png()`.
   else is a runtime error naming the property, not a silent no-op.
 * **`draw` covers the primitives the GUI tests use.** There is no view removal
   yet.
-* **Bitmaps cover the forms the tests use.** `bitmap w, h, id`,
-  `bitmap get id, "path", file`, `bitmap remove id` and
-  `draw bitmap x, y, id, mode, view` work. Not ported: `bitmap get` with
-  `"mime16"`/`"mime32"` (a MIME type's application icon), the numeric-size icon
-  form (`bitmap get 32, id, path`), the scaling form of `draw bitmap`
-  (`draw bitmap x1, y1 to x2, y2, …`), `bitmap get` copying a screen area, and
-  `canvas drag`. Each is an error naming the command, not a silent no-op.
+* **Bitmaps cover the forms the tests use, including every icon form.**
+  `bitmap w, h, id`, `bitmap get id, "path", file`,
+  `bitmap get id, "mime16"|"mime32", type`, `bitmap get 16|32, id, file`,
+  `bitmap remove id` and `draw bitmap x, y, id, mode, view` work. Not ported:
+  the scaling form of `draw bitmap` (`draw bitmap x1, y1 to x2, y2, …`),
+  `bitmap get` copying a screen area, and `canvas drag`. Each is an error naming
+  the command, not a silent no-op.
 * **`draw image` covers yab's four-argument form.** `draw image x, y, file,
   view` loads any picture a translator reads and answers yab's codes; the `to`
   form (a rectangle to scale the picture into) needs six arguments and the
@@ -2484,3 +2484,47 @@ Haiku.
 
 Next slice: the remaining `bitmap get` forms, `"mime16"`/`"mime32"` and the
 numeric-size icon form, which share `BIconUtils` and the same icon lookup.
+
+## Round 31: the remaining `bitmap get` forms
+
+yab's `bitmap get` has three shapes. `bitmap get id, "path", file` was ported
+with the bitmap round; this one adds the other two, both of which it left out:
+
+* `bitmap get id, "mime16", type$` and `bitmap get id, "mime32", type$` -- the
+  application icon of a MIME type, 16 or 32 pixels square.
+* `bitmap get 16, id, file$` and `bitmap get 32, id, file$` -- a file's tracker
+  icon at a numeric size.
+
+The option is matched the way yab matches it: case-insensitively and anywhere in
+the string, with `"path"` checked first, then `"mime"`, and `"mime32"` checked
+before the plain MIME case. So `"Mime16"` and `"mime16"` both work, and a
+string containing both `mime` and `mime32` asks for the 32-pixel icon. The MIME
+icon comes from `BMimeType::GetIcon()` with `B_MINI_ICON` or `B_LARGE_ICON`;
+the file icon from `BNodeInfo::GetTrackerIcon()` with the same two sizes. Both
+are drawn over a transparent `B_RGBA32` bitmap with `B_OP_OVER`, as the `"path"`
+form already was, so the icon's transparent pixels stay transparent.
+
+The numeric form needs the number as the first argument, so the grammar gains
+`tBITMAP tGET expression ',' string_expression ',' string_expression` next to
+the three-string form, with the new `cYABBITMAPGETSIZE` opcode after
+`cYABBITMAPGET`. yab casts the number straight to `icon_size`; the only icon
+sizes Haiku has are 16 and 32, so any other number is an error naming those two
+instead of a cast that silently chooses something.
+
+`tests/gui/g0120-bitmap.yab` gains the three new forms: `mime16` and `mime32`
+with `text/plain`, and `16` with the screenshot file it made earlier. It draws
+all three into the view, takes a screenshot to prove the blits, and removes each
+bitmap; a failed `bitmap get` is a runtime error, so creating and removing is
+the check.
+
+Checked here (Linux, no app_server): bison exit 0 with six conflicts in five
+states (888, 890, 1515, 1521 with two, 1837), flex regenerated, `rk_yab.cpp`
+syntax-checked against the Haiku headers, the stub rebuilt, `g0120` parses under
+`--check` with no problems, a scratch program exercises both new statement
+shapes against the stub, and the CLI suite stays at 40 passed, 0 failed, 10
+skipped. The icons themselves need Haiku's MIME database and a real file, so
+what they look like can only be seen there.
+
+Next slice: the scaling form of `draw bitmap`,
+`draw bitmap x1, y1 to x2, y2, id, mode, view`, which yab routes to a second
+opcode with two rectangles.

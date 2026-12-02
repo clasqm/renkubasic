@@ -33,6 +33,22 @@ draw flush "rk_bmp_view"
 screenshot 0, 0 to 359, 259, "rk-shot2.png"
 assert_true(bfilesize("rk-shot2.png") > 100, "second screenshot written")
 
+// yab's other bitmap get forms: a MIME type's application icon at 16 and 32
+// pixels, and a file's tracker icon at a numeric size. Creating and removing
+// each one is the check: a failed get is a runtime error.
+bitmap get "rk_mime16", "mime16", "text/plain"
+bitmap get "rk_mime32", "mime32", "text/plain"
+bitmap get 16, "rk_file16", "rk-shot.png"
+draw bitmap 0, 0, "rk_mime16", "alpha", "rk_bmp_view"
+draw bitmap 20, 0, "rk_mime32", "alpha", "rk_bmp_view"
+draw bitmap 60, 0, "rk_file16", "alpha", "rk_bmp_view"
+draw flush "rk_bmp_view"
+screenshot 0, 0 to 359, 259, "rk-shot3.png"
+assert_true(bfilesize("rk-shot3.png") > 100, "icon screenshot written")
+bitmap remove "rk_mime16"
+bitmap remove "rk_mime32"
+bitmap remove "rk_file16"
+
 // Bitmaps can be removed again.
 bitmap remove "rk_bmp"
 
