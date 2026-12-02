@@ -434,3 +434,9 @@ executes. The examples are taken from tests that have run there, but the prose
 remains a reading of the source. The wider `GETKEY$` and a vector format
 (HVIF, not SVG) stay out of this version, as do the man page's HTML rendering
 and a translated edition.
+
+The wiki conversion advice lives in
+[`docs/wiki-conversion.md`](wiki-conversion.md): what GitHub's wiki and the
+RenkuOS Miraheze wiki each accept, the page shape, the conversion table and the
+pipeline, and the licence question that has to be settled before the manual is
+copied to the RenkuOS wiki.
