@@ -2468,13 +2468,16 @@ Tests: `tests/cli/c032-array-erase.yab` erases a numeric and a string array and
 proves the erase by dimensioning each name smaller afterwards (without the
 erase, `dim` keeps the larger old array), checking the fresh elements are zero
 or empty. `tests/gui/g0101-view-draw.yab` gains a `draw polygon2` triangle from
-a six-element array beside the existing `draw polygon`.
+a six-element array beside the existing `draw polygon`. `tests/manual/m0114-polygon2.yab`
+draws a closed house outline from ten array values next to a four-corner
+`draw polygon` diamond and waits for Done, so the array-fed shape can be checked
+by eye.
 
 Checked here (Linux, no app_server): bison exit 0 with six conflicts in five
 states, flex regenerated, `rk_yab.cpp` syntax-checked against the Haiku headers,
 the stub rebuilt, `c032` exits 0 and reports no compatibility problems under
-`--check`, `g0101` parses under `--check` with no problems, the CLI suite is
-40 passed, 0 failed, 10 skipped, and the stub accepts a `draw polygon2`
+`--check`, `g0101` and `m0114` parse under `--check` with no problems, the CLI
+suite is 40 passed, 0 failed, 10 skipped, and the stub accepts a `draw polygon2`
 statement and rejects an odd-element, too-small, undefined and two-dimensional
 array with the expected messages. The drawn polygon itself can only be seen on
 Haiku.

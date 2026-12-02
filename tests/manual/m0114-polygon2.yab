@@ -1,0 +1,69 @@
+// RenkuBASIC manual test: draw polygon2
+// Derived from: yab 1.8.3 yabasic.bison (tDRAW tPOLYGON2) and the commented-out
+//               drawpolygon2()/YabInterface::DrawPolygon2(), which never ran.
+//
+// `draw polygon2 array(), view$` strokes one closed polygon from a
+// one-dimensional numeric array holding x,y pairs in order: array(0),array(1)
+// is the first point, array(2),array(3) the second, and so on. The array has to
+// hold at least three complete pairs and an even number of values.
+//
+// A human must confirm:
+//   * the grey view shows a closed house outline: walls up from (40,240) to
+//     (40,100), a roof peak at (100,40), the right wall down from (160,100) to
+//     (160,240), and the base joined back to (40,240)
+//   * every corner is joined -- no gap between the last point and the first
+//   * the dark red diamond on the right is `draw polygon`, four corners fed one
+//     by one, for comparison with the array-fed house
+//   * both outlines are in their view, not clipped at an edge
+//   * "Done" closes the window and the program prints "m0114 done", exit 0
+
+// @requires: gui
+// @timeout: 300
+
+window open 150, 150 to 690, 470, "rk_p2_win", "RenkuBASIC draw polygon2"
+layout "left, top", "rk_p2_win"
+
+view 10, 10 to 529, 279, "rk_p2_view", "rk_p2_win"
+draw set "bgcolor", 235, 235, 235, "rk_p2_view"
+draw set "highcolor", 0, 90, 130, "rk_p2_view"
+draw text 10, 8, "draw polygon2: a house from ten array values", "rk_p2_view"
+
+// Five points, so dim pts(9) gives the ten values the command reads.
+dim pts(9)
+pts(0) = 40
+pts(1) = 240
+pts(2) = 40
+pts(3) = 100
+pts(4) = 100
+pts(5) = 40
+pts(6) = 160
+pts(7) = 100
+pts(8) = 160
+pts(9) = 240
+draw polygon2 pts(), "rk_p2_view"
+
+// The four-corner form, point by point, in a second colour.
+draw set "highcolor", 170, 0, 0, "rk_p2_view"
+draw text 340, 8, "draw polygon: a diamond", "rk_p2_view"
+draw polygon 420, 60 to 480, 110 to 420, 160 to 360, 110, "rk_p2_view"
+draw flush "rk_p2_view"
+
+button 10, 285 to 110, 310, "rk_p2_done", "Done", "rk_p2_win"
+
+print "compare the house with the diamond, then press Done"
+
+running = true
+while running
+  msg$ = message$
+  if msg$ <> "" then
+    print "message: [", msg$, "]"
+  endif
+  if msg$ = "rk_p2_done|" or msg$ = "rk_p2_win:_QuitRequested|" then
+    running = false
+  endif
+  sleep 0.05
+wend
+
+window close "rk_p2_win"
+print "m0114 done"
+exit 0
