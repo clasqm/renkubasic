@@ -2395,14 +2395,17 @@ before: 0
 move the pointer over the grey view and press Command+K
 then move it off the view and press Command+J (or press Done)
 message: [rk_mi_win:_Activated|]
+message: [check|]
 message: [rk_mi_done|]
 outside: 0
 m0113 done
 ```
 
-The Done path is right, but there is no `message: [...check|]` line, so
-`Command+K` was not pressed and the `inside:` line is missing. The shortcut
-check still needs an eyes-on run with the pointer over the grey view.
+That run went straight from `_Activated` to `rk_mi_done` without a
+`message: [...check|]` line, so `Command+K` had not been pressed. A second run
+with the pointer over the grey view printed `message: [check|]` and
+`inside: 1`, then `outside: 0` after Done, so the view's flag follows the
+pointer as intended.
 
 Checked here (Linux, no app_server): the stub rebuilt and `c058`/`c059` exit 0
 against its fixed two-zone list, which pins the list shape but cannot show the
