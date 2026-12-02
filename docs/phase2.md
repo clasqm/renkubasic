@@ -2482,6 +2482,14 @@ statement and rejects an odd-element, too-small, undefined and two-dimensional
 array with the expected messages. The drawn polygon itself can only be seen on
 Haiku.
 
+The build of `2ea75f8` and `8ad15dc` was clean. The CLI suite was 48 passed, 0
+failed, 2 skipped, with `c032-array-erase` among the passes; the GUI suite was
+22 passed, 0 failed, 0 skipped; and the manual sweep `m0100` to `m0114` passed,
+including `m0114`. The screenshot of `m0114` shows the blue house outline closed
+at the base, with its roof peak and both walls, next to the red four-corner
+diamond, so `draw polygon2` reads the array and closes the shape as intended.
+`g0101`'s array-fed triangle drew without error as well.
+
 Next slice: the remaining `bitmap get` forms, `"mime16"`/`"mime32"` and the
 numeric-size icon form, which share `BIconUtils` and the same icon lookup.
 
