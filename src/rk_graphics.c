@@ -8,8 +8,10 @@
     every primitive calls the rk_gui_* bridge in rk_gui.cpp, which draws into a
     B_RGB32 BBitmap shown by a BWindow, with TrueType fonts.
 
-    Printing writes PostScript to a named file (open printer "page.ps"); handing
-    that file to the Haiku print server is the remaining part of phase 2.
+    Printing has two forms. `open printer "page.ps"` writes PostScript to that
+    file. `open printer` with no filename prints through the Haiku print
+    server: because Haiku's print kit spools views rather than raw PostScript,
+    each page's drawing is recorded and replayed through a BPrintJob at close.
 */
 
 #include "yabasic.h"
@@ -48,6 +50,7 @@ int termpid = 0;
 int backpid = -1;
 
 static char *printerfilename = NULL;
+static int print_server = FALSE; /* `open printer` without a file */
 static double psscale = 1.0;
 static int print_pages = 0;
 static int print_font_size = -1; /* the size last written, in points */
@@ -56,6 +59,21 @@ static void print_set_font(void);
 static void print_set_colour(void);
 static void rk_print_newpage(void);
 static void print_ps_text(const char *text);
+
+/* One entry point per drawing command, so the command code does not have to
+   know which of the two printing forms is active. */
+static int print_active(void);
+static void print_colour_op(void);
+static void print_dot_op(double x, double y, int clear);
+static void print_line_op(double x1, double y1, double x2, double y2, int clear);
+static void print_rect_op(double x1, double y1, double x2, double y2, int fill,
+                          int clear);
+static void print_ellipse_op(double x, double y, double r, int fill, int clear);
+static void print_triangle_op(double x0, double y0, double x1, double y1,
+                              double x2, double y2, int fill, int clear);
+static void print_text_op(double x, double y, double xoffset, double yoffset,
+                          char align, const char *text);
+static void print_page_break(void);
 static int fore_rgb[3] = {0, 0, 0};
 static int back_rgb[3] = {255, 255, 255};
 static int bitcount = 0;
@@ -215,8 +233,8 @@ void clearwin(void) {
     return;
   }
   rk_gui_clear();
-  if (printerfile) {
-    rk_print_newpage();
+  if (print_active()) {
+    print_page_break();
   }
 }
 
@@ -329,6 +347,7 @@ void putindrawmode(int mode) {
 
 void dot(struct command *cmd) {
   double x, y;
+  int clear;
 
   y = pop(stNUMBER)->value;
   x = pop(stNUMBER)->value;
@@ -337,14 +356,13 @@ void dot(struct command *cmd) {
     error(sERROR, "Got no window to draw");
     return;
   }
-  erasing(cmd->tag & dmCLEAR);
+  clear = cmd->tag & dmCLEAR;
+  erasing(clear);
   rk_gui_point(x, y);
-  done_erasing(cmd->tag & dmCLEAR);
+  done_erasing(clear);
   rk_gui_flush();
-  if (printerfile) {
-    fprintf(printerfile, "%g %g (%c) DO\n", (x - 0.5) * psscale,
-            (winheight - y + 0.5) * psscale,
-            (cmd->tag & dmCLEAR) ? 'y' : 'n');
+  if (print_active()) {
+    print_dot_op(x, y, clear);
   }
 }
 
@@ -417,11 +435,8 @@ void line(struct command *cmd) {
   rk_gui_line(x1, y1, x2, y2);
   done_erasing(clear);
   rk_gui_flush();
-  if (printerfile) {
-    fprintf(printerfile, "%g %g %g %g (%c) LI\n", x1 * psscale,
-            (winheight - y1) * psscale, x2 * psscale,
-            (winheight - y2) * psscale, clear ? 'y' : 'n');
-    fflush(printerfile);
+  if (print_active()) {
+    print_line_op(x1, y1, x2, y2, clear);
   }
 }
 
@@ -467,9 +482,8 @@ void change_colour(struct command *cmd) {
     back_rgb[2] = b;
     rk_gui_set_background(r, g, b);
   }
-  if (printerfile && (cmd->type == cGCOLOUR || cmd->type == cGCOLOUR2)) {
-    print_set_colour();
-    fflush(printerfile);
+  if (print_active() && (cmd->type == cGCOLOUR || cmd->type == cGCOLOUR2)) {
+    print_colour_op();
   }
 }
 
@@ -491,11 +505,8 @@ void circle(struct command *cmd) {
   rk_gui_ellipse(x, y, r, r, fill);
   done_erasing(clear);
   rk_gui_flush();
-  if (printerfile) {
-    fprintf(printerfile, "N\n");
-    fprintf(printerfile, "%g %g %g (%c) (%c) CI\n", (winheight - y) * psscale,
-            x * psscale, r * psscale, clear ? 'y' : 'n', fill ? 'y' : 'n');
-    fflush(printerfile);
+  if (print_active()) {
+    print_ellipse_op(x, y, r, fill, clear);
   }
 }
 
@@ -531,13 +542,8 @@ void triangle(struct command *cmd) {
   rk_gui_polygon(points, 4, fill);
   done_erasing(clear);
   rk_gui_flush();
-  if (printerfile) {
-    fprintf(printerfile, "N\n");
-    fprintf(printerfile, "%g %g %g %g %g %g (%c) (%c) TRI\n", x0 * psscale,
-            (winheight - y0) * psscale, x1 * psscale,
-            (winheight - y1) * psscale, x2 * psscale,
-            (winheight - y2) * psscale, clear ? 'y' : 'n', fill ? 'y' : 'n');
-    fflush(printerfile);
+  if (print_active()) {
+    print_triangle_op(x0, y0, x1, y1, x2, y2, fill, clear);
   }
 }
 
@@ -611,12 +617,8 @@ void text(struct command *cmd) {
   }
   rk_gui_text(x + xoffset, y + yoffset, txt);
   rk_gui_flush();
-  if (printerfile) {
-    print_set_font();
-    fprintf(printerfile, "%g %g (%c) ", x * psscale,
-            (winheight - y - yoffset) * psscale, align[0]);
-    print_ps_text(txt);
-    fprintf(printerfile, " AT\n");
+  if (print_active()) {
+    print_text_op(x, y, xoffset, yoffset, align[0], txt);
   }
 }
 
@@ -650,11 +652,8 @@ void rect(struct command *cmd) {
   rk_gui_rect(x1, y1, x2, y2, fill);
   done_erasing(clear);
   rk_gui_flush();
-  if (printerfile) {
-    fprintf(printerfile, "%g %g %g %g (%c) (%c) RE\n", x1 * psscale,
-            (winheight - y1) * psscale, x2 * psscale,
-            (winheight - y2) * psscale, clear ? 'y' : 'n', fill ? 'y' : 'n');
-    fflush(printerfile);
+  if (print_active()) {
+    print_rect_op(x1, y1, x2, y2, fill, clear);
   }
 }
 
@@ -878,6 +877,100 @@ char *getreg(char *name) {
 
 /* ------------- printing ---------------- */
 
+static int print_active(void) { return printerfile != NULL || print_server; }
+
+static void print_colour_op(void) {
+  if (printerfile) {
+    print_set_colour();
+    fflush(printerfile);
+  } else if (print_server) {
+    rk_print_job_colour(fore_rgb[0], fore_rgb[1], fore_rgb[2]);
+  }
+}
+
+static void print_dot_op(double x, double y, int clear) {
+  if (printerfile) {
+    fprintf(printerfile, "%g %g (%c) DO\n", (x - 0.5) * psscale,
+            (winheight - y + 0.5) * psscale, clear ? 'y' : 'n');
+  } else if (print_server) {
+    rk_print_job_dot(x, y, clear);
+  }
+}
+
+static void print_line_op(double x1, double y1, double x2, double y2,
+                          int clear) {
+  if (printerfile) {
+    fprintf(printerfile, "%g %g %g %g (%c) LI\n", x1 * psscale,
+            (winheight - y1) * psscale, x2 * psscale,
+            (winheight - y2) * psscale, clear ? 'y' : 'n');
+    fflush(printerfile);
+  } else if (print_server) {
+    rk_print_job_line(x1, y1, x2, y2, clear);
+  }
+}
+
+static void print_rect_op(double x1, double y1, double x2, double y2, int fill,
+                          int clear) {
+  if (printerfile) {
+    fprintf(printerfile, "%g %g %g %g (%c) (%c) RE\n", x1 * psscale,
+            (winheight - y1) * psscale, x2 * psscale,
+            (winheight - y2) * psscale, clear ? 'y' : 'n', fill ? 'y' : 'n');
+    fflush(printerfile);
+  } else if (print_server) {
+    rk_print_job_rect(x1, y1, x2, y2, fill, clear);
+  }
+}
+
+static void print_ellipse_op(double x, double y, double r, int fill,
+                             int clear) {
+  if (printerfile) {
+    fprintf(printerfile, "N\n");
+    fprintf(printerfile, "%g %g %g (%c) (%c) CI\n", (winheight - y) * psscale,
+            x * psscale, r * psscale, clear ? 'y' : 'n', fill ? 'y' : 'n');
+    fflush(printerfile);
+  } else if (print_server) {
+    rk_print_job_ellipse(x, y, r, fill, clear);
+  }
+}
+
+static void print_triangle_op(double x0, double y0, double x1, double y1,
+                              double x2, double y2, int fill, int clear) {
+  if (printerfile) {
+    fprintf(printerfile, "N\n");
+    fprintf(printerfile, "%g %g %g %g %g %g (%c) (%c) TRI\n", x0 * psscale,
+            (winheight - y0) * psscale, x1 * psscale,
+            (winheight - y1) * psscale, x2 * psscale,
+            (winheight - y2) * psscale, clear ? 'y' : 'n', fill ? 'y' : 'n');
+    fflush(printerfile);
+  } else if (print_server) {
+    rk_print_job_triangle(x0, y0, x1, y1, x2, y2, fill, clear);
+  }
+}
+
+/* The PostScript operator does its own horizontal alignment from the align
+   character, so it gets the un-offset x; the print server draws at the offset
+   position the window used. */
+static void print_text_op(double x, double y, double xoffset, double yoffset,
+                          char align, const char *text) {
+  if (printerfile) {
+    print_set_font();
+    fprintf(printerfile, "%g %g (%c) ", x * psscale,
+            (winheight - y - yoffset) * psscale, align);
+    print_ps_text(text);
+    fprintf(printerfile, " AT\n");
+  } else if (print_server) {
+    rk_print_job_text(x + xoffset, y + yoffset, fontheight, text);
+  }
+}
+
+static void print_page_break(void) {
+  if (printerfile) {
+    rk_print_newpage();
+  } else if (print_server) {
+    rk_print_job_page();
+  }
+}
+
 /* The text font the printer uses, at the window's font height scaled to the
    page. showpage resets the graphics state, so the header's font and every
    page's font are written here rather than in the prolog. */
@@ -1050,40 +1143,70 @@ void create_openprinter(int num) {
 }
 
 void openprinter(struct command *cmd) {
-  if (printerfile) {
+  if (printerfile || print_server) {
     closeprinter();
   }
   if (cmd->args == 1) {
     printerfilename = my_strdup((char *)(pop(stSTRING)->pointer));
     print_to_file = TRUE;
+    print_server = FALSE;
   } else {
-    printerfilename = my_strdup("");
+    printerfilename = NULL;
     print_to_file = FALSE;
+    print_server = TRUE;
   }
-  if (*printerfilename == '\0') {
+  if (print_server) {
+    /* The pages are recorded now and spooled to the print server when the
+       program closes the printer, which is also when yabasic runs lpr. */
+    if (!rk_print_job_begin(winwidth, winheight)) {
+      sprintf(estring, "could not start printing: %s", rk_gui_last_error());
+      error(sERROR, estring);
+      print_server = FALSE;
+    }
+    return;
+  }
+  if (!printerfilename || *printerfilename == '\0') {
     sprintf(estring,
-            "printing to a printer needs the Haiku print server, which is "
-            "still to be wired up; supply a filename instead: open printer "
-            "\"page.ps\"");
+            "open printer needs a filename (open printer \"page.ps\") or no "
+            "argument at all to print through the print server");
     error(sERROR, estring);
+    if (printerfilename) {
+      my_free(printerfilename);
+      printerfilename = NULL;
+    }
+    print_to_file = FALSE;
     return;
   }
   if (!(printerfile = fopen(printerfilename, "w"))) {
     sprintf(estring, "could not open '%s' for printing: %s", printerfilename,
             my_strerror(errno));
     error(sERROR, estring);
+    my_free(printerfilename);
+    printerfilename = NULL;
+    print_to_file = FALSE;
     return;
   }
   rk_print_header();
 }
 
 void closeprinter(void) {
-  if (!printerfile) {
+  if (!printerfile && !print_server) {
     return;
   }
-  rk_print_footer();
-  fclose(printerfile);
-  printerfile = NULL;
+  if (printerfile) {
+    rk_print_footer();
+    fclose(printerfile);
+    printerfile = NULL;
+  } else if (print_server) {
+    print_server = FALSE;
+    /* Cancelling the job dialog is not a program error; the pages are gone
+       and the program carries on. yabasic's lpr failure is an error, but a
+       person can cancel a dialog on purpose. */
+    if (!rk_print_job_commit()) {
+      sprintf(estring, "%s", rk_gui_last_error());
+      error(sWARNING, estring);
+    }
+  }
   if (printerfilename) {
     my_free(printerfilename);
     printerfilename = NULL;

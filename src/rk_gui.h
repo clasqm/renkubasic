@@ -64,6 +64,26 @@ void rk_gui_get_pixel(int x, int y, int *r, int *g, int *b);
 /* Write the canvas as PNG. Returns 1 on success. */
 int rk_gui_save_png(const char *path);
 
+/* Printing through the Haiku print server. Haiku's print kit spools views, not
+   raw PostScript, so `open printer` without a filename records each page's
+   drawing instead of writing a file, and rk_print_job_commit() spools the
+   pages to the print server as one BPrintJob. Coordinates are the window's,
+   with y measured from the top like every other drawing call here. */
+int rk_print_job_begin(int page_width, int page_height);
+void rk_print_job_colour(int r, int g, int b);
+void rk_print_job_dot(double x, double y, int clear);
+void rk_print_job_line(double x1, double y1, double x2, double y2, int clear);
+void rk_print_job_rect(double x1, double y1, double x2, double y2, int fill,
+                       int clear);
+void rk_print_job_ellipse(double x, double y, double radius, int fill,
+                          int clear);
+void rk_print_job_triangle(double x1, double y1, double x2, double y2,
+                           double x3, double y3, int fill, int clear);
+void rk_print_job_text(double x, double y, int font_height, const char *text);
+void rk_print_job_page(void);
+int rk_print_job_commit(void);
+void rk_print_job_cancel(void);
+
 /* Screen size, from BScreen. */
 void rk_gui_screen_size(int *width, int *height);
 

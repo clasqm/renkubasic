@@ -35,6 +35,8 @@
 #include <File.h>
 #include <Font.h>
 #include <Message.h>
+#include <Polygon.h>
+#include <PrintJob.h>
 #include <Screen.h>
 #include <TranslatorRoster.h>
 #include <View.h>
@@ -44,6 +46,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+#include <string>
+#include <vector>
 
 #include "rk_gui.h"
 
@@ -323,9 +328,340 @@ void sync_frame(void) {
   }
 }
 
+/* ---------------- printing to the Haiku print server ---------------- */
+
+/* Haiku's print kit spools BPictures recorded from a BView, not PostScript, so
+   the print-server path keeps the drawing of each page as a small list of
+   operations and replays it into a view when the job is committed. The file
+   form of `open printer` still writes the PostScript document. */
+struct RkPrintOp {
+  enum Kind { DOT, LINE, RECT, ELLIPSE, TRIANGLE, TEXT };
+  Kind kind;
+  double a, b, c, d, e, f;
+  bool fill;
+  bool clear;
+  int font_height;
+  rgb_color colour;
+  std::string text;
+};
+
+std::vector<std::vector<RkPrintOp> > g_print_pages;
+int g_print_width = 0;
+int g_print_height = 0;
+bool g_print_active = false;
+rgb_color g_print_colour = {0, 0, 0, 255};
+
+void print_add_op(RkPrintOp op) {
+  if (!g_print_active || g_print_pages.empty()) {
+    return;
+  }
+  op.colour = g_print_colour;
+  g_print_pages.back().push_back(op);
+}
+
+/* One page of a print job, replayed at the printable area's size. Draw() runs
+   while BPrintJob records a picture, so it must not touch the screen canvas. */
+class RkPrintView : public BView {
+public:
+  RkPrintView(BRect frame, int page_width, int page_height)
+      : BView(frame, "renku-print-page", B_FOLLOW_NONE, B_WILL_DRAW),
+        fPage(-1), fPageWidth(page_width), fPageHeight(page_height) {
+    SetViewColor(255, 255, 255);
+  }
+
+  void SetPage(int page) { fPage = page; }
+
+  void Draw(BRect update) {
+    (void)update;
+    if (fPage < 0 || fPage >= (int)g_print_pages.size()) {
+      return;
+    }
+    BRect bounds = Bounds();
+    float sx = fPageWidth > 0 ? bounds.Width() / (float)fPageWidth : 1.0f;
+    float sy = fPageHeight > 0 ? bounds.Height() / (float)fPageHeight : 1.0f;
+    float scale = sx < sy ? sx : sy;
+    if (scale <= 0.0f) {
+      scale = 1.0f;
+    }
+    rgb_color white = {255, 255, 255, 255};
+    const std::vector<RkPrintOp> &ops = g_print_pages[(size_t)fPage];
+    for (size_t i = 0; i < ops.size(); i++) {
+      const RkPrintOp &op = ops[i];
+      SetHighColor(op.clear ? white : op.colour);
+      switch (op.kind) {
+      case RkPrintOp::DOT:
+        FillRect(BRect((float)(op.a * scale), (float)(op.b * scale),
+                       (float)((op.a + 1.0) * scale),
+                       (float)((op.b + 1.0) * scale)));
+        break;
+      case RkPrintOp::LINE:
+        SetPenSize(1.0f);
+        StrokeLine(BPoint((float)(op.a * scale), (float)(op.b * scale)),
+                   BPoint((float)(op.c * scale), (float)(op.d * scale)));
+        break;
+      case RkPrintOp::RECT: {
+        BRect rect((float)(op.a * scale), (float)(op.b * scale),
+                   (float)(op.c * scale), (float)(op.d * scale));
+        if (op.fill) {
+          FillRect(rect);
+        } else {
+          SetPenSize(1.0f);
+          StrokeRect(rect);
+        }
+        break;
+      }
+      case RkPrintOp::ELLIPSE:
+        if (op.fill) {
+          FillEllipse(BPoint((float)(op.a * scale), (float)(op.b * scale)),
+                      (float)(op.c * scale), (float)(op.c * scale));
+        } else {
+          SetPenSize(1.0f);
+          StrokeEllipse(BPoint((float)(op.a * scale), (float)(op.b * scale)),
+                        (float)(op.c * scale), (float)(op.c * scale));
+        }
+        break;
+      case RkPrintOp::TRIANGLE: {
+        BPoint points[3] = {BPoint((float)(op.a * scale), (float)(op.b * scale)),
+                            BPoint((float)(op.c * scale), (float)(op.d * scale)),
+                            BPoint((float)(op.e * scale), (float)(op.f * scale))};
+        BPolygon polygon(points, 3);
+        if (op.fill) {
+          FillPolygon(&polygon);
+        } else {
+          SetPenSize(1.0f);
+          StrokePolygon(&polygon);
+        }
+        break;
+      }
+      case RkPrintOp::TEXT: {
+        BFont font(be_plain_font);
+        float size = (float)(op.font_height > 0 ? op.font_height : 10) * scale;
+        if (size < 1.0f) {
+          size = 1.0f;
+        }
+        font.SetSize(size);
+        SetFont(&font, B_FONT_SIZE);
+        DrawString(op.text.c_str(),
+                   BPoint((float)(op.a * scale), (float)(op.b * scale)));
+        break;
+      }
+      }
+    }
+  }
+
+private:
+  int fPage;
+  int fPageWidth;
+  int fPageHeight;
+};
+
+/* A window that is never shown: BPrintJob::DrawView needs a view attached to a
+   window, and it records the view without asking the window to display it. */
+class RkPrintWindow : public BWindow {
+public:
+  RkPrintWindow(float width, float height)
+      : BWindow(BRect(0, 0, width, height), "renku-print", B_UNTYPED_WINDOW,
+                B_NOT_RESIZABLE | B_NOT_ZOOMABLE) {}
+};
+
+int print_server_begin(int page_width, int page_height) {
+  set_error("");
+  g_print_pages.clear();
+  g_print_pages.push_back(std::vector<RkPrintOp>());
+  g_print_width = page_width > 0 ? page_width : 1;
+  g_print_height = page_height > 0 ? page_height : 1;
+  g_print_colour.red = 0;
+  g_print_colour.green = 0;
+  g_print_colour.blue = 0;
+  g_print_colour.alpha = 255;
+  g_print_active = true;
+  return 1;
+}
+
+void print_server_colour(int r, int g, int b) {
+  g_print_colour.red = (uint8)r;
+  g_print_colour.green = (uint8)g;
+  g_print_colour.blue = (uint8)b;
+  g_print_colour.alpha = 255;
+}
+
+void print_server_page(void) {
+  if (g_print_active && !g_print_pages.empty()) {
+    g_print_pages.push_back(std::vector<RkPrintOp>());
+  }
+}
+
+void print_server_cancel(void) {
+  g_print_active = false;
+  g_print_pages.clear();
+}
+
+int print_server_commit(void) {
+  if (!g_print_active) {
+    set_error("printing: no print job is open");
+    return 0;
+  }
+  g_print_active = false;
+  if (!ensure_app()) {
+    g_print_pages.clear();
+    return 0;
+  }
+
+  BPrintJob job("RenkuBASIC");
+  if (job.ConfigJob() != B_OK) {
+    g_print_pages.clear();
+    set_error("printing: no print job was set up; the print server may not be "
+              "running, or the job setup was cancelled");
+    return 0;
+  }
+
+  BRect printable = job.PrintableRect();
+  if (printable.Width() < 1.0f || printable.Height() < 1.0f) {
+    g_print_pages.clear();
+    set_error("printing: the printer reports no printable area");
+    return 0;
+  }
+
+  RkPrintWindow *window =
+      new RkPrintWindow(printable.Width(), printable.Height());
+  RkPrintView *view = new RkPrintView(printable, g_print_width, g_print_height);
+  window->Lock();
+  window->AddChild(view);
+  window->Unlock();
+
+  job.BeginJob();
+  bool ok = job.CanContinue();
+  if (ok) {
+    for (size_t i = 0; i < g_print_pages.size(); i++) {
+      if (!job.CanContinue()) {
+        ok = false;
+        break;
+      }
+      window->Lock();
+      view->SetPage((int)i);
+      window->Unlock();
+      job.DrawView(view, view->Bounds(), BPoint(0, 0));
+      job.SpoolPage();
+    }
+  }
+  if (ok) {
+    job.CommitJob();
+  } else {
+    job.CancelJob();
+  }
+
+  window->Lock();
+  window->Quit();
+  g_print_pages.clear();
+  if (!ok) {
+    set_error("printing: the print server stopped the job");
+    return 0;
+  }
+  return 1;
+}
+
 } // namespace
 
 extern "C" {
+
+int rk_print_job_begin(int page_width, int page_height) {
+  return print_server_begin(page_width, page_height);
+}
+
+void rk_print_job_colour(int r, int g, int b) {
+  print_server_colour(r, g, b);
+}
+
+void rk_print_job_dot(double x, double y, int clear) {
+  RkPrintOp op;
+  op.kind = RkPrintOp::DOT;
+  op.a = x;
+  op.b = y;
+  op.c = op.d = op.e = op.f = 0.0;
+  op.fill = false;
+  op.clear = clear != 0;
+  op.font_height = 0;
+  print_add_op(op);
+}
+
+void rk_print_job_line(double x1, double y1, double x2, double y2, int clear) {
+  RkPrintOp op;
+  op.kind = RkPrintOp::LINE;
+  op.a = x1;
+  op.b = y1;
+  op.c = x2;
+  op.d = y2;
+  op.e = op.f = 0.0;
+  op.fill = false;
+  op.clear = clear != 0;
+  op.font_height = 0;
+  print_add_op(op);
+}
+
+void rk_print_job_rect(double x1, double y1, double x2, double y2, int fill,
+                       int clear) {
+  RkPrintOp op;
+  op.kind = RkPrintOp::RECT;
+  op.a = x1;
+  op.b = y1;
+  op.c = x2;
+  op.d = y2;
+  op.e = op.f = 0.0;
+  op.fill = fill != 0;
+  op.clear = clear != 0;
+  op.font_height = 0;
+  print_add_op(op);
+}
+
+void rk_print_job_ellipse(double x, double y, double radius, int fill,
+                          int clear) {
+  RkPrintOp op;
+  op.kind = RkPrintOp::ELLIPSE;
+  op.a = x;
+  op.b = y;
+  op.c = radius;
+  op.d = op.e = op.f = 0.0;
+  op.fill = fill != 0;
+  op.clear = clear != 0;
+  op.font_height = 0;
+  print_add_op(op);
+}
+
+void rk_print_job_triangle(double x1, double y1, double x2, double y2,
+                           double x3, double y3, int fill, int clear) {
+  RkPrintOp op;
+  op.kind = RkPrintOp::TRIANGLE;
+  op.a = x1;
+  op.b = y1;
+  op.c = x2;
+  op.d = y2;
+  op.e = x3;
+  op.f = y3;
+  op.fill = fill != 0;
+  op.clear = clear != 0;
+  op.font_height = 0;
+  print_add_op(op);
+}
+
+void rk_print_job_text(double x, double y, int font_height,
+                       const char *text) {
+  RkPrintOp op;
+  op.kind = RkPrintOp::TEXT;
+  op.a = x;
+  op.b = y;
+  op.c = op.d = op.e = op.f = 0.0;
+  op.fill = false;
+  op.clear = false;
+  op.font_height = font_height;
+  op.text = text ? text : "";
+  print_add_op(op);
+}
+
+void rk_print_job_page(void) { print_server_page(); }
+
+int rk_print_job_commit(void) { return print_server_commit(); }
+
+void rk_print_job_cancel(void) { print_server_cancel(); }
 
 int rk_gui_available(void) { return 1; }
 

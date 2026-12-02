@@ -18,7 +18,7 @@ next slices.
 | `getbit$` / `putbit` | `rk_graphics.c` | ported, same `rgb W,H:` string format |
 | PNG capture of the canvas | `rk_gui_save_png()` | done; the yab layer's `screenshot` uses its own capture, see below |
 | PostScript file output | `rk_graphics.c` | complete DSC document with the yabasic prolog, checked by `g0131`; rasterising still to be seen on Haiku |
-| Haiku print server | — | not started |
+| Haiku print server | `src/rk_gui.cpp` | `open printer` without a filename spools the pages through `BPrintJob`; printing still to be seen on Haiku |
 | yab grammar for `window`, `view`, `draw`, `screenshot` | `src/yabasic.bison`, `src/yabasic.flex` | done |
 | yab windows, views, drawing | `src/yabcompat/rk_yab.cpp` | done for the command set below |
 | yab widget controls, text, sliders, containers, `canvas`/`region` | `src/yabcompat/rk_yab.cpp` | done; the `gui-widgets` tests run |
@@ -177,17 +177,24 @@ like `rk_gui_save_png()`.
 
 ## Known gaps
 
-* **PostScript output is complete, but it is not sent to a printer.**
-  `open printer "page.ps"` writes a DSC document: the header carries a
-  bounding box that includes the 30 point margin, `%%Pages: (atend)` and the
-  font; the prolog defines the operators the drawing commands call (`LI`,
-  `RE`, `CI`, `TRI`, `DO`, `AT`) plus the `rgb` dictionary and its helpers;
-  every `clear window` closes the page with `showpage`, opens the next with a
-  `%%Page` comment and re-applies the margin, pen width, font and colour,
-  because `showpage` resets the graphics state; the trailer carries the page
-  count. Text is escaped for a PostScript string. What is still missing is the
-  delivery: `open printer` without a filename is an error, because handing the
-  finished file to the Haiku print server is not wired up yet.
+* **Printing has two forms, and the print-server form is not the PostScript
+  document.** `open printer "page.ps"` writes a DSC document: the header
+  carries a bounding box that includes the 30 point margin, `%%Pages: (atend)`
+  and the font; the prolog defines the operators the drawing commands call
+  (`LI`, `RE`, `CI`, `TRI`, `DO`, `AT`) plus the `rgb` dictionary and its
+  helpers; every `clear window` closes the page with `showpage`, opens the
+  next with a `%%Page` comment and re-applies the margin, pen width, font and
+  colour, because `showpage` resets the graphics state; the trailer carries
+  the page count. Text is escaped for a PostScript string. `open printer` with
+  no filename prints through the Haiku print server instead: Haiku's print kit
+  spools `BPicture`s recorded from a `BView`, not raw PostScript, so each
+  page's drawing is replayed into a hidden print view and spooled as one
+  `BPrintJob` when the printer is closed. The two forms therefore differ in
+  output: the file is PostScript, the printed page is the same vector drawing
+  replayed through the Interface Kit, with `be_plain_font` for text. The print
+  job dialog (printer, copies) appears at `close printer`, which is when
+  yabasic runs `lpr`; there is no way to choose an individual printer or a
+  page range from the program.
 * **The yab window close box is ignored.** `YabWindowClass::QuitRequested()`
   returns false for the same reason the yabasic window does: destroying the
   window from its own thread would leave the interpreter holding dangling
@@ -2740,3 +2747,61 @@ sort, the option properties, the textedit scrollbar argument, and `inkey$`.
 
 Next slice: hand the finished PostScript file to the Haiku print server, which
 is the last piece of the printing task.
+
+## Round 36: printing through the Haiku print server
+
+`open printer` with no filename used to be an error. It now prints, but not by
+handing the PostScript file to the print server, because Haiku has no public
+way to do that. `BPrintJob` is the whole client API, and it spools views:
+`DrawView()` records a `BPicture` from a `BView`'s `Draw()`, `SpoolPage()` ends
+a page and `CommitJob()` sends the spool file to `print_server`, which hands it
+to a printer driver that interprets those pictures. The spool file itself is
+`print_file_header`, the settings message and one `BPicture` per picture per
+page, so a PostScript file cannot be submitted through it. yabasic's Unix
+printer form avoids all this by writing PostScript and running `lpr`; Haiku
+ships no `lpr`, and a shell-out to one is not something this port does.
+
+The two printing forms now sit behind one helper per drawing command
+(`print_dot_op`, `print_line_op`, `print_rect_op`, `print_ellipse_op`,
+`print_triangle_op`, `print_text_op`, `print_colour_op`,
+`print_page_break`). When a file is open they write PostScript exactly as
+before; when the print server is active they record the same call in
+`rk_gui.cpp`: the primitive's geometry, its fill and clear flags, the current
+colour and, for text, the window's font height. `clear window` ends the
+recorded page and starts the next one.
+
+`close printer` builds the job: `ConfigJob()` puts up Haiku's job dialog
+(printer and copies; cancelling it warns and the program carries on, with the
+recorded pages dropped), then
+`BeginJob()`, one `DrawView()` per recorded page, `SpoolPage()`, `CommitJob()`.
+The pages are drawn by `RkPrintView`, which replays its page's operations with
+`BView` primitives scaled into `PrintableRect()`; the view lives in a window
+that is created for the job and never shown, because `DrawView()` needs a view
+attached to a window but not a visible one. Empty pages need no special case:
+`SpoolPage()` ignores a page with no pictures.
+
+All of this is why the two forms disagree in detail: the file keeps the
+PostScript font (Helvetica at the window's font height), while the printed
+page uses `be_plain_font`, and the print server draws vector primitives rather
+than interpreting the PostScript operators. The geometry, colours and fills are
+the same.
+
+Checked here (Linux, no app_server, no print server): `rk_gui.cpp`
+syntax-checks against the Haiku headers with `hxcc.sh` (exit 0), the stub build
+compiles with the new `rk_print_job_*` stubs, `g0131` still passes and writes
+the same PostScript document, and a scratch program with `open printer` and no
+filename now takes the print-server path and fails cleanly on the stub's
+refusal ("could not start printing: no graphic window on this host") instead of
+the old "needs the Haiku print server" error. `open printer ""` is still an
+error, now saying that a filename or no argument is needed. The CLI suite stays
+at 40 passed, 0 failed, 10 skipped. Nothing about the Haiku path can be
+exercised without a printer: `tests/manual/m0115-print-server.yab` is the
+check, and it needs a person to choose a printer in the dialog and look at the
+paper.
+
+The "Known gaps" entry for printing is rewritten for the two forms, and the
+phase table now lists the print server as implemented but unverified.
+
+Next slice: `draw image`'s scaling form, `draw image x1, y1 to x2, y2, file,
+view`, which needs a command rather than the four-argument function that the
+plain form uses.
