@@ -79,7 +79,7 @@ instead, and the environment chapters are replaced by
 | [9. yab windows and views](manual/09-yab-windows.md) | `window`, `view`, `draw`, `canvas`, `region`, `layout`, events | **round 8 (done)** |
 | [10. Widgets](manual/10-yab-widgets.md) | buttons, text controls, sliders, bars, containers, `option set`/`option colour` | **round 9 (done)** |
 | [11. Lists, menus and pictures](manual/11-lists-menus-media.md) | the list family, tree and column boxes, calendar, colour control, menus, clipboard, bitmaps, `draw image`, sound, dialogs | **round 10 (done)** |
-| [Appendix A](manual/appendix-a.md) | command index: every grammar command with the chapter that documents it | **round 10 (done)** |
+| [Appendix A](manual/appendix-a.md) | command index: every grammar command with the chapter that documents it | **round 11 (done)** |
 
 Chapters 9–11 are long because yab's own command set is; they may be split when
 they are written. An appendix entry is only added together with its chapter —
