@@ -50,9 +50,9 @@ label 200
 **Names.** A variable is a letter or underscore followed by letters, digits
 and underscores. A string variable's name ends in `$`. Names are **case
 sensitive** (`MiXeDcAsE` and `mixedcase` are two variables), while **keywords
-are not** (`IF`, `If` and `if` are the same statement). A name may be very
-long; yabasic limits the length it distinguishes, so keep names under a few
-hundred characters.
+are not** (`IF`, `If` and `if` are the same statement). A name may be long, but the interpreter qualifies it (with the library and
+subroutine it belongs to) in a 200-byte buffer, so keep names well under two
+hundred characters; a longer one is cut and can collide with another.
 
 A name with a dot in it is a library's name plus a name inside it
 (`mathx.hidden`); the dot is part of the name, not an operator. Library names
@@ -79,7 +79,7 @@ Hexadecimal and binary digits may be written in either case. The literal
 spellings are covered again with their conversions in
 [4.7](04-strings.md#47-numbers-and-strings).
 
-Three constants are built in, and none of them is a variable you can assign
+Four constants are built in, and none of them is a variable you can assign
 to:
 
 | Name | Value |
@@ -118,14 +118,16 @@ print 2 * (3 + 4)      rem 14
 `and`, `or` and `not` are **logical**, return 1 or 0, and shortcut: in
 `a and b`, `b` is not evaluated when `a` is false; in `a or b`, `b` is not
 evaluated when `a` is true. The bitwise operators are functions with
-parentheses, listed in §3.4.
+parentheses, listed just below.
 
 Comparisons return 1 or 0. Numbers compare numerically. Strings compare
 lexicographically and case-sensitively (`"A" <> "a"`), and only with strings:
 comparing a string with a number is a syntax error, not a conversion.
 
-Division by zero is a runtime error. `/` always produces a fraction; there is
-no integer division operator, so use `int(a / b)`.
+Division by zero is not fatal: the interpreter prints a note and the result is
+the largest double, so test the divisor when it may be zero. `/` always
+produces a fraction; there is no integer division operator, so use
+`int(a / b)`.
 
 ### The logical operators are not the bit operators
 
@@ -143,6 +145,8 @@ print shl(3, 2)             rem 12
 print shr(12, 2)            rem 3
 ```
 
+`xor()` is accepted as another spelling of `eor()`.
+
 ## 3.4 Numeric functions
 
 | Function | Returns |
@@ -155,7 +159,7 @@ print shr(12, 2)            rem 3
 | `ceil(x)` | smallest integer not less than `x` |
 | `round(x)` | nearest integer, halves away from zero |
 | `sqr(x)` | `x` squared |
-| `sqrt(x)` | square root; a negative argument is a runtime error |
+| `sqrt(x)` | square root; a negative argument gives NaN |
 | `exp(x)` | e to the power `x` |
 | `log(x)` | natural logarithm |
 | `log(x, b)` | logarithm of `x` to base `b` |
@@ -163,8 +167,8 @@ print shr(12, 2)            rem 3
 | `atan(y, x)` | angle of the point (x, y), the two-argument arctangent |
 | `min(a, b)`, `max(a, b)` | the smaller or larger of two numbers |
 | `mod(a, b)` | remainder of `a / b`, truncated towards zero |
-| `ran()` | random number from 0 up to but not including 1 |
-| `ran(n)` | random number from 0 up to but not including `n` |
+| `ran()` | random number from 0 to 1 |
+| `ran(n)` | random number from 0 to `n` |
 
 Examples, all taken from `tests/cli/c040-numbers.yab`:
 
@@ -181,8 +185,10 @@ print log(8, 2)      rem 3
 `mod` truncates the quotient towards zero, so it is not the mathematical
 modulus: `mod(-7, 3)` is -1, not 2.
 
-The random generator is seeded from the clock when the program starts. You can
-seed it yourself with `poke "random_seed", n` (§7.3).
+The generator's range includes its top value, so `ran()` can return exactly 1,
+though it is the one value that is not below 1. The generator is seeded from the
+clock when the program starts. You can seed it yourself with
+`poke "random_seed", n` (§7.3).
 
 ## 3.5 Conditions
 
@@ -375,8 +381,8 @@ if not done then goto retry
 ```
 
 `on n goto t1, t2, …` and `on n gosub t1, t2, …` choose the *n*th target,
-counting from 1. A value below 1 or above the number of targets falls through
-to the statement after the list.
+counting from 1. The value is not checked: 1 or less takes the first target,
+and a value beyond the list takes the last one.
 
 `return` with no value returns from a `gosub`. Inside a subroutine it returns
 from the subroutine instead; see [5.4](05-data-and-code.md#53-subroutines).

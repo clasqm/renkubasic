@@ -83,7 +83,7 @@ brings a minimised window back.
 | `flags` | a comma-separated list of window flags |
 | `look` | `document`, `titled`, `floating`, `modal`, `bordered`, `no-border` |
 | `feel` | `normal`, `modal-app`, `modal-all`, `floating-app`, `floating-all` |
-| `workspace` | the workspace number, written as a string |
+| `workspace` | the workspace number, written as a string, counting from 1; `all` puts it on every workspace |
 
 The flag names are `not-h-resizable`/`h-resizable`,
 `not-v-resizable`/`v-resizable`, `not-zoomable`/`zoomable`,
@@ -94,6 +94,10 @@ window set "main", "flags", "not-h-resizable, not-v-resizable, not-zoomable"
 window set "main", "title", "Renamed"
 window set "main", "workspace", "2"
 ```
+
+`window set` counts workspaces from 1; `window get "workspace"` asks the screen
+instead and counts from 0 (§9.2). Passing `all` puts the window on every
+workspace, and `current` leaves it on the first workspace it already occupies.
 
 **Properties with two numbers:** `resizeto`, `moveto`, `minimumto`,
 `maximumto`. The pair is always x then y; for `resizeto` they are width and
@@ -198,8 +202,9 @@ draw polygon2 points(), "board"
 draw flush "board"
 ```
 
-Only the flushed view is redrawn. A program that draws in a loop should flush
-once at the end, not after every shape.
+The whole window is repainted, not just that one view; the view name must
+exist, but it is the window that is refreshed. A program that draws in a loop
+should flush once at the end, not after every shape.
 
 **Measuring text.**
 
@@ -287,14 +292,14 @@ The message format is yab's, and the `|` at the end is part of it:
 
 | Event | Message |
 | --- | --- |
-| a window is activated | `window:_Activated` |
-| a window is asked to close | `window:_QuitRequested|` |
-| a button | `button|` |
-| a checkbox | `check:ON|` or `check:OFF|` |
-| a slider | `slider:value|` |
-| a text control | `control:text|` |
-| a list box selection | `list:_Select:n|` |
-| a drop box choice | `window:item|` |
+| a window is activated or deactivated | `window:_Activated\|` or `window:_Deactivated\|` |
+| a window is asked to close | `window:_QuitRequested\|` |
+| a button | `button\|` |
+| a checkbox | `check:ON\|` or `check:OFF\|` |
+| a slider | `slider:value\|` |
+| a text control | `control:text\|` |
+| a list box selection | `list:_Select:n\|` |
+| a drop box choice | `window:item\|` |
 | a shortcut | the message given to `shortcut`, with no prefix |
 
 A shortcut's message is the exception to the rule that a message begins with
@@ -318,6 +323,6 @@ event and is a different function.
 
 Widgets and containers are created inside a view or a window by name; they are
 the subject of [chapter 10](10-yab-widgets.md). A widget's own name is its
-identifier in `message$`, `option set` and the getters. Container views (tab,
-box, split, stack) hold other views, and their child views are named
-`parent1`, `parent2`, … — see §10.9.
+identifier in `message$`, `option set` and the getters. Split and stack views
+create addressable child views named `parent1`, `parent2`, …; tab pages and box
+views do not — see §10.8.

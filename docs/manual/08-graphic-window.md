@@ -8,14 +8,16 @@ the two are separate, and neither accepts the other's statements.
 
 ```
 open window width, height
-open window width, height, title$
+open window width, height, font$
 ...
 close window
 ```
 
-The size is in pixels, the title is optional, and there is one graphic window
-at a time. Opening it again replaces it. `close window` closes it; a program
-may end with it open.
+The size is in pixels, and there is one graphic window at a time. The optional
+third argument is a font specification for the window's text (§8.5), not a
+title; the window is titled with the program's name. Opening a window while
+one is already open prints a warning and leaves the first one alone.
+`close window` closes it; a program may end with it open.
 
 Without a running `app_server` the open fails with a message rather than
 hanging ([1](01-running.md#what-it-needs)).

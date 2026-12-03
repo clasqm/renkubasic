@@ -84,14 +84,15 @@ s$ = textedit get id$
 ```
 
 A multi-line editor. The `scrollbar` number is accepted for compatibility; this
-control wraps its text and has no scrollbars yet (§2.2). `add` appends a line,
-`set` replaces the whole text, `get` (or `get$`) reads it back. The colours are
-`bgcolor`, `highcolor` and `lowcolor`.
+control wraps its text and has no scrollbars yet (§2.2). `add` appends its text
+at the end and adds no line break of its own, so put one in the string if you
+want a new line; `set` replaces the whole text, `get` (or `get$`) reads it back.
+The colours are `bgcolor`, `highcolor` and `lowcolor`.
 
 ```
 textedit 10, 130 to 300, 230, "log", 4, "main"
 textedit add "log", "first line"
-textedit add "log", "second line"
+textedit add "log", chr$(10) + "second line"
 textedit set "log", "replaced"
 ```
 
@@ -252,13 +253,13 @@ stackview 280, 140 to 440, 220, "stack", 2, "main"
 
 ### Naming the child views
 
-Each pane or page is a view of its own and is named after its container:
+Each split or stack pane is a view of its own and is named after its container.
+A tab page is not addressable (see below).
 
 | Container | Children |
 | --- | --- |
 | `splitview "split"` | `split1` (left or top) and `split2` (right or bottom) |
 | `stackview "stack"` | `stack1` … `stackN` |
-| `tabview "tabs"` | `tabs1` … `tabsN` |
 
 The child views can be drawn into like any other view, which is how a program
 gives each pane its own background:
@@ -270,8 +271,9 @@ draw set "bgcolor", 240, 220, 220, "split2"
 draw flush "split1"
 ```
 
-A tab page exists only after `tabview add`; its name is the container's name
-and the page number.
+A tab page exists only after `tabview add`, but it is managed by the tab view and
+is not an addressable view here: there is no `tabs1` to draw into. Only
+`splitview` and `stackview` create child views of their own.
 
 ## 10.9 What widgets can be read back
 

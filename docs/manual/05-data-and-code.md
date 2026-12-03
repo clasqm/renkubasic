@@ -99,9 +99,10 @@ read d
 print a, b, c$, d       rem 1   2   three   4.5
 ```
 
-The values may be numbers or strings, and each variable takes the next value in
-the sequence, whatever its type. Reading past the last value is a runtime
-error.
+The values may be numbers or strings, and each `read` takes the next value in
+the sequence, but the value's type must match the variable's: reading a string
+into a number variable, or a number into a string variable, is a runtime error.
+Reading past the last value is an error too.
 
 `restore` moves the read position back to the beginning, or to a label:
 
@@ -219,10 +220,11 @@ A library is another source file whose subroutines the program can call:
 import mathx
 ```
 
-The name is written without quotes. The interpreter looks for `mathx` in the
-current directory first, then in the directory named by `--librarypath`
-(§1). The file needs no extension, and the same search is used for libraries
-imported by libraries.
+The name is written without quotes and without the `.yab` extension, so
+`import mathx` reads `mathx.yab`. The interpreter looks for it in the current
+directory first, then beside the main program, then in the directory named by
+`--librarypath` (§1). The same search is used for libraries imported by
+libraries.
 
 **Namespaces.** Every subroutine in a library is reachable through the library
 name and a dot. A subroutine marked `export` is also callable without the

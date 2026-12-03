@@ -41,7 +41,7 @@ from an open stream (§6.4). The quotes are what distinguishes the two.
 | `yabos` | `"Haiku"` or `"RenkuOS"` |
 | `directory` | the current working directory |
 | `program_file_name` | the program's file name |
-| `program_name` | the interpreter's name, `renkubasic` |
+| `program_name` | the program file's name, without its directory |
 | `interpreter_path` | the path the interpreter was started from |
 | `library` | the library the current statement came from |
 | `argument`, `arguments` | the next program argument, consumed as it is read |
@@ -84,7 +84,7 @@ poke #1, 65
 | `console_foreground_color`, `console_background_color` | string | sets a terminal colour |
 | `console_foreground_intensity` | string | `legacy`, `normal` or `bright` |
 | `stdout` | string | writes the string to standard output at once |
-| `dump` | string | writes interpreter state to standard output (`symbols`, `subs`) |
+| `dump` | string | writes the compiled command list to the file named by the string |
 | `__assert_stack_size` | number | checks the interpreter's stack depth; used by the test suite |
 
 `poke` with a number instead of a string is the stream form and writes one byte

@@ -199,7 +199,7 @@ disk. To list files, use `system$` (§7.4).
 | `val(s$)` | the number at the start of `s$` |
 | `hex$(n)` | the number in hexadecimal, lower case |
 | `bin$(n)` | the number in binary |
-| `dec(s$)`, `dec(s$, base)` | a base 16 (or `base`) number as decimal |
+| `dec(s$)`, `dec(s$, base)` | a hexadecimal (or base 2) number as decimal |
 
 `val` skips leading spaces and reads as much of a number as it can; text that
 does not begin with a number gives 0. `str$(n)` with no format uses `%g`, so a
@@ -217,8 +217,8 @@ print dec("ff", 16)     rem 255
 print dec("10")         rem 16, one argument means base 16
 ```
 
-`hex$` and `bin$` produce lower case digits. `dec` accepts either case; its
-second argument selects the base explicitly.
+`hex$` and `bin$` produce lower case digits. `dec` accepts either case. Its
+second argument may only be 16 or 2; any other base is a runtime error.
 
 ### Formats
 
@@ -302,10 +302,23 @@ The default separators are the white-space characters. Neither function
 strips quotes and neither understands escapes: a separator character inside a
 field is a separator.
 
-**Compatibility.** yab 1.8.3 has the same two functions. The yabasic grammar
-also carries `token$()` and `split$()`, older forms with a different argument
-order; nothing reaches them in this build, so they are not accepted — use
-`token()` and `split()`.
+**`token$` and `split$`.** The grammar also accepts these two older forms, and
+they are not aliases: each takes a string *variable*, returns its first field,
+and removes that field and the separators after it from the variable, so a
+program can walk a line one field at a time:
+
+```
+line$ = "a:b:c"
+print token$(line$, ":")     rem a
+print line$                  rem b:c
+```
+
+`token$` skips empty fields and `split$` keeps them, as `token` and `split` do.
+Use them when you want the remainder left in the variable; otherwise `token`
+and `split` with an array are clearer.
+
+**Compatibility.** yab 1.8.3 has `token()` and `split()`; the `$` forms are
+yabasic's older spelling, kept so that an old program still runs.
 
 ## 4.9 Strings and the rest of the language
 

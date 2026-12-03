@@ -420,6 +420,55 @@ page and a documentation file do not need one.
 **Not checked.** Nothing on Haiku: the page is roff and the chapters are
 Markdown.
 
+**Verification pass over chapters 3–11 and the appendix.** Every claim in the
+nine chapters and the appendix was read back against the grammar
+(`src/yabasic.flex`, `src/yabasic.bison`), the interpreter (`src/main.c`,
+`src/io.c`, `flow.c`, `function.c`, `symbol.c`) and the compat layer
+(`src/rk_graphics.c`, `src/yabcompat/rk_yab.cpp`). The corrections were:
+
+* **Chapter 3:** four constants (`pi`, `euler`, `true`, `false`), not three;
+  `xor()` as another spelling of `eor()`; division by zero sets the largest
+  double rather than stopping; `sqrt` of a negative number gives NaN; `ran`
+  and `ran(n)` include their top value; `on … goto` clamps an out-of-range
+  value to the first or last target; names are cut at the 200-byte qualified
+  name buffer.
+* **Chapter 4:** `dec` takes base 2 or 16 only, and `token$`/`split$` are
+  accepted yabasic forms that take a string variable and leave the remainder
+  in it — they are not aliases, so they moved from *not accepted* to their own
+  row and paragraph.
+* **Chapter 5:** `read` checks the value's type against the variable's,
+  and a library is also looked for beside the main program.
+* **Chapter 6:** `input` reads one word, not a line; end of input gives 0 or
+  `""` rather than an error; and `at`, `colour`, `reverse` and `inkey$` all
+  need `clear screen` first.
+* **Chapter 7:** `peek$(\"program_name\")` is the program file's name, and
+  `poke \"dump\"` writes the command list to the file it names, not to the
+  interpreter's output.
+* **Chapter 8:** the third argument of `open window` is a font, not a title,
+  and a second `open window` warns and is ignored rather than replacing the
+  first.
+* **Chapter 9:** `window set \"workspace\"` counts from 1 and takes `all` and
+  `current` while `window get` counts from 0; `draw flush` repaints the whole
+  window; the event table gained `_Deactivated`, and every message row's `|`
+  is escaped so the table holds together; and tab pages are not addressable
+  views, only split and stack children are.
+* **Chapter 10:** `textedit add` appends text without a newline (its example
+  adds `chr$(10)`), and the `tabs1 … tabsN` table row and paragraph were
+  removed for the same tab-page reason.
+* **Chapter 11:** the last matching menu option wins, so one word is
+  expected, and `bitmap get size` accepts 16 or 32 only.
+* **Appendix:** `xor()` in A.1, `token$`/`split$` in A.2, and a new A.11 for
+  the names that are accepted with no chapter entry (`pcworkspaces`,
+  `iscomputeron`, `language_available$`, `timezones_available$`,
+  `default_timezone`, `bfilesize`), so "not accepted" is A.12 and the
+  opening sentence is true again.
+
+Not changed: claims the pass found correct (the stream forms, `option set`,
+`bitmap get`'s other forms, `draw bitmap`'s -1 rule, the drop box's 1-based
+selection, the file modes, the peek tables) were left alone. Nothing was built
+or run: the link pass resolves, and the grammar was not touched, so its six
+conflicts stand.
+
 ## Where phase 3 stands
 
 The manual is complete against the acceptance list: every command the grammar

@@ -38,9 +38,9 @@ print 3.14159 using "##.##"     rem  3.14
 print at(10, 2) "middle"
 ```
 
-The console forms (`at`, `colour`, `reverse`) need a terminal. They work under
-the default ncurses console layer; when output is redirected to a file they
-still write, but the positioning has nowhere to go.
+The console forms (`at`, `colour`, `reverse`) need a terminal and the layer
+that `clear screen` starts. Output that is redirected to a file gets the text,
+but there is no screen to position it on.
 
 `print` to the graphic window's printer is the same statement with the printer
 stream (§8.8).
@@ -57,8 +57,8 @@ line input line$
 
 * A prompt string may come before the variable list; without one the prompt is
   `?`.
-* `input` reads a number into a number variable and a line into a string
-  variable.
+* `input` reads one white-space-separated word: a number into a number
+  variable, the word itself into a string variable.
 * `line input` reads a whole line, including spaces and commas, into a string.
 * Several variables may follow, separated by commas.
 * `input #n` and `line input #n` read from an open file instead (§6.4).
@@ -66,8 +66,8 @@ line input line$
 The prompt accepts the positioning and colour prefixes of `print` as well:
 `input at(1, 5) "Name: " n$`.
 
-At end of input, `input` fails with a runtime error rather than returning a
-default; check `eof()` first when reading a file.
+At end of input there is no error: the variable receives 0 or `""`. Check
+`eof()` first when reading a file if the difference matters.
 
 ## 6.3 Opening and closing files
 
@@ -122,8 +122,8 @@ close #1
 ```
 
 `print #n` writes with the same separators as the console form. `input #n`
-skips white space and reads one number or one line into the variable, and
-`line input #n` reads one line exactly.
+skips spaces and tabs and reads one word, and `line input #n` reads the rest of
+the line.
 
 **Position and end of file.**
 
@@ -161,9 +161,8 @@ clear screen
 ```
 
 `clear screen` initialises the terminal layer and clears the screen. It must
-be called once before `at()`, `colour()`, `reverse` or `inkey$` can be used on
-the terminal; the first of those calls initialises the layer if you have not
-done it yourself.
+be called before `at()`, `colour()`, `reverse` or `inkey$`; without it each of
+them is a runtime error saying so. Nothing else starts the layer.
 
 **Reading and writing a rectangle of text.**
 

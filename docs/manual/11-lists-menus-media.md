@@ -168,8 +168,9 @@ item named `"--"` is a separator. `shortcut$` is a single character; an empty
 string means none.
 
 `menu set` with a number marks the menu itself as a radio menu; with an option
-string it changes an item. The options, matched as substrings and in this
-order of precedence, are `disable`, `enable`, `mark`, `plain` and `remove`.
+string it changes an item. The options are matched as substrings, tested in the
+order `disable`, `enable`, `mark`, `plain`, `remove`, and the last one found is
+the one applied, so pass a single word.
 
 ```
 menu "File", "Open", "O", "main"
@@ -260,7 +261,7 @@ a source:
 | `bitmap get id, "path", file$` | the file's tracker icon (32 by 32) |
 | `bitmap get id, "mime16", mime$` | the MIME type's 16-pixel icon |
 | `bitmap get id, "mime32", mime$` | the MIME type's 32-pixel icon |
-| `bitmap get size, id, file$` | the file's icon at `size` pixels |
+| `bitmap get size, id, file$` | the file's icon at 16 or 32 pixels (`size` is either) |
 | `bitmap get x1, y1 to x2, y2, id, source$` | a rectangle of another bitmap or a view |
 
 `source$` is the name of a bitmap or a view. `bitmap remove` deletes it.

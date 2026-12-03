@@ -2,7 +2,9 @@
 
 Every command and function the interpreter accepts, with the chapter that
 documents it. A name that is missing here is either not accepted (the removed
-features at the end of this appendix) or a bug in the documentation.
+features at the end of this appendix) or one of the few listed in §A.11, which
+are accepted without an entry. Anything else missing is a bug in the
+documentation.
 
 Notation follows the manual: a name ending in `$` is a string function, and a
 name in `monospace` with spaces is a statement made of several words. "see"
@@ -34,7 +36,7 @@ points at a synonym or at the whole family's entry.
 | `sqr`, `sqrt`, `exp`, `log`, `log(x,b)` | function | §3.4 |
 | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan(y,x)` | function | §3.4 |
 | `min`, `max`, `mod`, `ran` | function | §3.4 |
-| `and()`, `or()`, `eor()`, `bitnot()`, `shl()`, `shr()` | function | §3.3 |
+| `and()`, `or()`, `eor()`, `xor()`, `bitnot()`, `shl()`, `shr()` | function | §3.3 |
 
 ## A.2 Strings (chapter [4](04-strings.md))
 
@@ -51,6 +53,7 @@ points at a synonym or at the whole family's entry.
 | `hex$`, `bin$`, `dec` | function | §4.7 |
 | `using` (in `print` and `str$`) | format | §4.7 |
 | `split`, `token` | function | §4.8 |
+| `token$`, `split$` | function, in-place | §4.8 |
 
 ## A.3 Data and code (chapter [5](05-data-and-code.md))
 
@@ -222,14 +225,32 @@ named, rather than in a command entry:
 | `open(#n, printer)` and `open #n, printer` | §8.8 |
 | `inkey$()` as a statement | §6.7 (result discarded) |
 
-## A.11 Not accepted
+## A.11 Accepted, with no entry yet
+
+These are accepted by the grammar and implemented, but no chapter describes
+them. They are listed so that a reader can tell them from names the interpreter
+rejects.
+
+| Name | What it is |
+| --- | --- |
+| `pcworkspaces` | the number of workspaces, written without parentheses |
+| `iscomputeron` | whether the computer is on, written without parentheses |
+| `language_available$(option$)` | language codes or names, one per line; `option$` is `code`, `CD_with_index`, `realname`, `RN_with_index` or `all` |
+| `timezones_available$` | the time zone IDs the system knows, one per line |
+| `default_timezone` | the position of the default zone in `timezones_available$`, counting from 0, or -1 |
+| `bfilesize(path$)` | a file's size in bytes |
+
+`bfilesize` and `default_timezone` are described in
+[chapter 2](02-differences.md); the rest are yab's system queries, kept so that
+a yab program loads.
+
+## A.12 Not accepted
 
 | Name | Why |
 | --- | --- |
 | `bind` | removed with standalone programs (§2.1) |
 | `draw svg` | not built; needs a vector backend (§2.1) |
 | `canvas drag` | never worked in yab either (§2.1) |
-| `token$`, `split$` | older forms whose grammar rules are unreachable (§4.8) |
 | five-argument `alert` function | the dispatcher takes four arguments (§2.1) |
 | `window set` with a colour | not a property of a window here; `draw set` sets a view's colours (§9.6) |
 
