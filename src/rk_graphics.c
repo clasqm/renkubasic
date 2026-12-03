@@ -75,7 +75,19 @@ static void print_text_op(double x, double y, double xoffset, double yoffset,
                           char align, const char *text);
 static void print_page_break(void);
 static int fore_rgb[3] = {0, 0, 0};
+/* Black on Haiku's panel grey, the way a yab view starts out. The backend
+   supplies the grey because only it can ask app_server for the panel colour; a
+   program that wants white calls `backcolor 255, 255, 255` as before. */
 static int back_rgb[3] = {255, 255, 255};
+static int back_default_set = FALSE;
+
+static void set_default_background(void) {
+  if (back_default_set) {
+    return;
+  }
+  back_default_set = TRUE;
+  rk_gui_default_background(&back_rgb[0], &back_rgb[1], &back_rgb[2]);
+}
 static int bitcount = 0;
 
 static void erasing(int clear) {
@@ -191,6 +203,7 @@ void openwin(struct command *cmd) {
     error(sERROR, "winwidth less than 1 pixel");
     return;
   }
+  set_default_background();
   winwidth = width;
   winheight = height;
   determine_display_size();

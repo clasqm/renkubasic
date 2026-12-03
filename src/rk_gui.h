@@ -43,6 +43,10 @@ void rk_gui_clear(void);
 void rk_gui_flush(void);
 void rk_gui_set_colour(int r, int g, int b);
 void rk_gui_set_background(int r, int g, int b);
+/* The colour a window starts with when the program does not set one: Haiku's
+   panel colour, so a graphic window looks like a Haiku window and matches the
+   yab views. */
+void rk_gui_default_background(int *r, int *g, int *b);
 
 /* Font specification: "Family, Style, Size" (any part may be omitted). */
 void rk_gui_set_font(const char *spec);

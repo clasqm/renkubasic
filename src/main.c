@@ -978,10 +978,10 @@ static void end_it(void) /* perform shutdown-operations */
     waitpid(backpid, &status, 0);
     backpid = -1;
   }
-  /* A yab window is left on the screen too: yab's own application loop keeps
-     running after the program stops, so the window stays until the user acts
-     in the terminal. The wait is the same RETURN prompt the graphic window
-     uses, and Ctrl-C still ends the program from there. */
+  /* Both kinds of window are left on the screen: yab's own application loop
+     keeps running after the program stops, and a graphic window the program
+     did not close with `close window` stays up the same way. The wait is the
+     RETURN prompt, and Ctrl-C still ends the program from there. */
   if ((con_xcap_inized || winopened || rk_yab_window_count() > 0) &&
       endreason != rREQUEST) {
 #else
@@ -1029,7 +1029,13 @@ static void end_it(void) /* perform shutdown-operations */
     DeleteDC(printer);
   }
 #endif
-  rk_gui_shutdown();
+  /* A graphic window that is still open is not torn down here: the program
+     closes it with `close window`, and until then it stays on the screen for
+     the RETURN wait. The process exit removes it, exactly as it removes an
+     open yab window. */
+  if (!winopened) {
+    rk_gui_shutdown();
+  }
   exit(exitcode);
 }
 

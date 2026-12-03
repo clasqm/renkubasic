@@ -34,6 +34,7 @@
 #include <BitmapStream.h>
 #include <File.h>
 #include <Font.h>
+#include <InterfaceDefs.h>
 #include <Message.h>
 #include <Polygon.h>
 #include <PrintJob.h>
@@ -64,7 +65,11 @@ sem_id g_app_ready = -1;
 bool g_app_spawned = false;
 BFont g_font;
 rgb_color g_fore = {0, 0, 0, 255};
+/* The window's first background is Haiku's panel colour, not yabasic's white:
+   a graphic window should look like a Haiku window until the program calls
+   `backcolor`. g_back_custom records whether the program has chosen one. */
 rgb_color g_back = {255, 255, 255, 255};
+bool g_back_custom = false;
 int g_width = 0;
 int g_height = 0;
 char g_error[512] = "";
@@ -309,9 +314,18 @@ void sync_frame(void) {
   if (!g_canvas || !g_frame || g_width < 1 || g_height < 1) {
     return;
   }
+  /* The canvas is a bitmap with a child view, so its drawing happens in
+     app_server: without this the bits below are whatever was there before the
+     last drawing call, which is all zeroes on a fresh canvas. That is what
+     made a first window black with no text or lines in it. */
+  g_canvas->Lock();
+  if (g_canvas_view) {
+    g_canvas_view->Sync();
+  }
   const uint8 *src = (const uint8 *)g_canvas->Bits();
   uint8 *dst = (uint8 *)g_frame->Bits();
   if (!src || !dst) {
+    g_canvas->Unlock();
     return;
   }
   int32 src_row = g_canvas->BytesPerRow();
@@ -326,6 +340,7 @@ void sync_frame(void) {
   for (int y = 0; y < g_height; y++) {
     memcpy(dst + (size_t)y * dst_row, src + (size_t)y * src_row, row_bytes);
   }
+  g_canvas->Unlock();
 }
 
 /* ---------------- printing to the Haiku print server ---------------- */
@@ -685,6 +700,11 @@ int rk_gui_open_window(int width, int height, const char *title) {
     return 0;
   }
 
+  if (!g_back_custom) {
+    g_back = ui_color(B_PANEL_BACKGROUND_COLOR);
+    g_back.alpha = 255;
+  }
+
   trace("open: creating canvas");
   BRect canvas_rect(0, 0, width - 1, height - 1);
   BBitmap *canvas = new BBitmap(canvas_rect, B_RGB32, true);
@@ -862,6 +882,24 @@ void rk_gui_set_background(int r, int g, int b) {
   g_back.green = (uint8)g;
   g_back.blue = (uint8)b;
   g_back.alpha = 255;
+  g_back_custom = true;
+}
+
+void rk_gui_default_background(int *r, int *g, int *b) {
+  /* ui_color() asks app_server for the panel colour, so the application has to
+     be up first. The caller opens a window next, which would have done this
+     anyway. */
+  ensure_app();
+  rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
+  if (r) {
+    *r = panel.red;
+  }
+  if (g) {
+    *g = panel.green;
+  }
+  if (b) {
+    *b = panel.blue;
+  }
 }
 
 void rk_gui_set_font(const char *spec) {

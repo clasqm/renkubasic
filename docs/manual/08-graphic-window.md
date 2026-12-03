@@ -17,7 +17,10 @@ The size is in pixels, and there is one graphic window at a time. The optional
 third argument is a font specification for the window's text (§8.5), not a
 title; the window is titled with the program's name. Opening a window while
 one is already open prints a warning and leaves the first one alone.
-`close window` closes it; a program may end with it open.
+`close window` closes it, and it is the only thing that does: the window's
+close box is refused. A program may end with the window open; it then stays on
+the screen while the interpreter waits at `---Program done, press RETURN---`,
+the same way an open yab window does (§9.1).
 
 Without a running `app_server` the open fails with a message rather than
 hanging ([1](01-running.md#what-it-needs)).
@@ -53,6 +56,10 @@ backcolor "255,255,255" rem white
 
 An out-of-range component is a runtime error. The background takes effect the
 next time the window is cleared or a filled shape is drawn.
+
+A new window starts with black ink on Haiku's panel grey, the same starting
+pair as a yab view, rather than the black on white yabasic used. The default
+font is the system's plain font.
 
 **Compatibility.** yabasic's manual describes X11 colour names for these
 commands; that spelling came from X11 and is gone with the X11 backend. Only

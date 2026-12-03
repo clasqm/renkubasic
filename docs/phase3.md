@@ -556,3 +556,54 @@ flush`, the view and window are grey, and the window survives until RETURN. The
 GUI suite closes its windows in every test that opens one, so the new wait
 should not affect it; a test that fails while a window is open will now stop at
 the RETURN prompt, and with stdin closed that prompt returns at once.
+
+### The yabasic graphic window gets the same treatment
+
+The next real-world program was yabasic's own window, and it showed the same
+three complaints in its own shape:
+
+```
+open window 300, 200
+text 10, 20, "hello from yabasic"
+line 10, 30 to 250, 30
+while (true): wend
+```
+
+The window was there, but its whole content was black — no text, no line, no
+background. The cause was the same one the yab layer had already been fixed
+for. A canvas here is a `BBitmap` with a child `BView`, so drawing happens in
+app_server; `sync_frame()` in `rk_gui.cpp` copied the canvas bits into the
+bitmap the window blits without calling `BView::Sync()` first, so on a fresh
+canvas it copied all zeroes. It now locks the canvas, syncs the view and only
+then reads the pixels, which is what `refresh_window()` in `rk_yab.cpp` does.
+
+**The colours were still yabasic's.** `back_rgb` in `rk_graphics.c` and
+`g_back` in `rk_gui.cpp` both started at white, and the window was filled with
+it before the program could change anything. Both now start at
+`ui_color(B_PANEL_BACKGROUND_COLOR)`, with black ink, the same pair a yab view
+has. The backend exposes the colour as `rk_gui_default_background()` because
+only the C++ side can ask app_server for it; `openwin()` asks once before the
+first window and records it in `back_rgb`, so `clear window`, `clear` shapes,
+`getbit$` and transparent `putbit` all agree with the pixels on screen. A
+program that wants white still says `backcolor 255, 255, 255`, and once it has
+chosen a background the default is not applied again.
+
+**The window was closed by the interpreter, not the program.** `end_it()` waits
+at the RETURN prompt when `winopened`, which was already true, and then called
+`rk_gui_shutdown()` to quit the window. That call is now skipped while
+`winopened`: a graphic window is closed by `close window`, and one the program
+leaves open stays up for the RETURN wait and is removed by the process exit,
+exactly as an open yab window is. The close box stays refused, so only the
+program can close it.
+
+**What this changed in the documentation.** Chapter 8's opening and colour
+sections now state the black-on-grey default, that `close window` is the only
+close, and that an unclosed window survives to the RETURN prompt; chapter 1's
+account of the three inherited options uses the same default.
+
+**Not checked.** Nothing was built or run here, and this example cannot be
+observed without app_server. On Haiku the result to compare against yab is a
+grey window with black text and a black line, which stays up for as long as the
+`while (true): wend` loop runs. The GUI tests that use the graphic window set
+their own colours where the background matters, so the new default should not
+change an assertion; `g0130` sets white explicitly before it draws.

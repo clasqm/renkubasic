@@ -96,8 +96,8 @@ that `draw set` takes; see chapter 8.
 `--geometry`, `-fg`/`--foreground` and `-bg`/`--background` are inherited from
 yabasic, where they positioned and coloured the X11 window. This build parses
 them and then never reads them: the window opens where `app_server` puts it, and
-its colours are the black-on-white pair until the program changes them with
-`colour` and `backcolor` (graphic window) or `draw set` (yab views).
+its colours are black ink on Haiku's panel grey until the program changes them
+with `colour` and `backcolor` (graphic window) or `draw set` (yab views).
 
 They are accepted rather than rejected because a wrapper script may pass them.
 Do not rely on them: position a yab window with `window set` from inside the
