@@ -122,7 +122,8 @@ close window
 
 **A yab window** is a real Haiku window with named views and controls inside it:
 `window open x1, y1 to x2, y2, "id", "title"`, then views and `draw` commands
-that name the view they draw into, and `draw flush` to make the drawing appear.
+that name the view they draw into. Each drawing command appears as it is
+issued, and `draw flush` repaints a whole window for a program that calls it.
 
 ```
 window open 100, 100 to 400, 300, "main", "Hello"
@@ -138,8 +139,8 @@ Consequences worth knowing before you write a program:
   argument lists; neither accepts the other's form.
 * `close window` closes the graphic window, `window close "id"` closes a yab
   window.
-* Drawing in a yab window goes to a view and needs `draw flush`; drawing in the
-  graphic window appears as you issue the command.
+* Drawing appears as you issue the command in both traditions; in a yab window
+  `draw flush` is still accepted and repaints the whole window.
 * `open printer` records the graphic window's pages. It does not print a yab
   window; a yab window can be captured with `screenshot` or `bitmap get`
   instead.

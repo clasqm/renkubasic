@@ -489,3 +489,70 @@ The wiki conversion advice lives in
 RenkuOS Miraheze wiki each accept, the page shape, the conversion table and the
 pipeline, and the licence question that has to be settled before the manual is
 copied to the RenkuOS wiki.
+
+## Phase 3b: real-world programs
+
+Phase 3b tests the interpreter the way a user meets it: with a small yab program
+typed into a file, not with the automated suites. The example that started it is
+the smallest useful yab window:
+
+```
+window open 100, 100 to 400, 300, "main", "Hello"
+view 0, 0 to 300, 200, "canvas1", "main"
+draw text 10, 20, "hello from RenkuBASIC", "canvas1"
+```
+
+Under yab this shows the text in a grey window that stays on the screen. Under
+the previous build the window flashed and vanished, its content was white, and
+the text was missing until a `draw flush` was added. Three separate causes, all
+in the compatibility layer, and all fixed here.
+
+**The window vanished because the process ended.** yab runs its interpreter on a
+thread of its own and calls `BApplication::Run()` on the main thread; when the
+program stops, the application loop keeps running, so the window stays until the
+user kills the program from the terminal. RenkuBASIC's interpreter is the main
+thread and the application loop is the helper, so a program that reaches its end
+exits. `end_it()` already knew this problem for the yabasic graphic window: with
+`winopened` set it prints `---Program done, press RETURN---` and waits before it
+closes anything. The condition now also counts open yab windows
+(`rk_yab_window_count() > 0`), so a program that leaves one open waits there and
+the window stays up until RETURN, Ctrl-C, or the program's own end of input.
+`exit n` and `end` set `endreason` as before, and `exit` still leaves without the
+wait.
+
+**The content was white because the defaults were not yab's.** `create_view()`
+filled a new canvas with white and recorded white as its background and low
+colour, and both the display view and `refresh_window()` painted the window
+frame white. yab's `YabView` constructor uses
+`ui_color(B_PANEL_BACKGROUND_COLOR)` for the view and low colours, black for the
+high colour, and the system's plain font. The port now does the same, including
+for the part of a window no view covers, and it no longer forces the font to 12
+points: a program that sets none of them gets yab's defaults.
+
+**The text was missing because nothing composited it.** A view here is an
+offscreen bitmap, so the drawing primitives only changed that bitmap; the window
+was composited by `draw flush`, which the example, being a yab program, never
+calls. Drawing commands now composite their window when they return
+(`rk_yab_draw_show()`, called from every `draw` opcode in `rk_yab_cmd.c`), which
+is what yab's direct drawing does. It leaves no error behind when the name is a
+bitmap, which `draw set` also accepts, and it does not replace `draw flush`:
+that command still repaints the whole window and still reports a missing view.
+The cost is a window repaint per drawing command; a program that draws many
+shapes in a loop can keep batching them and call `draw flush` occasionally, but
+it no longer has to.
+
+**What this changed in the documentation.** Chapter 9 gained the end-of-program
+behaviour and the default colours and font, and lost the claim that nothing
+appears until `draw flush`; the same claim in chapters 1 and 8 was corrected, and
+the command is now described as kept for compatibility and for overlapping
+views. `docs/phase2.md`'s account of the drawing model (rounds 5, 6, 23 and 24)
+describes how the layer was built and is left as it was written; this section is
+where the model changed.
+
+**Not checked.** Nothing was built or run here; Haiku is the maintainer's. The
+grammar was not touched, so the six shift/reduce conflicts stand. The change to
+be confirmed on Haiku is the example above: the text appears without a `draw
+flush`, the view and window are grey, and the window survives until RETURN. The
+GUI suite closes its windows in every test that opens one, so the new wait
+should not affect it; a test that fails while a window is open will now stop at
+the RETURN prompt, and with stdin closed that prompt returns at once.

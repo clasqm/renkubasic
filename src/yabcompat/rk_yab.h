@@ -112,6 +112,10 @@ int rk_yab_draw_polygon2(const double *xy, int points, const char *view);
 
 /* Copy the view's surface into its window and redraw it. */
 int rk_yab_draw_flush(const char *view);
+/* Repaint the window after a drawing command, as yab draws straight into the
+   view. A name that is not a view (a bitmap, which `draw set` also accepts)
+   has no window, so it does nothing and reports nothing. */
+int rk_yab_draw_show(const char *view);
 
 /* ---- widgets ---------------------------------------------------------- */
 

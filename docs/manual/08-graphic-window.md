@@ -238,8 +238,8 @@ through the print server. The file form and the spooled form are not identical
 The two do not mix:
 
 * `open window` opens the graphic window; `window open` opens a yab window.
-* Drawing here appears at once; yab drawing goes to a named view and needs
-  `draw flush`.
+* Drawing here appears at once, and so does yab drawing; a yab window still
+  accepts `draw flush` to repaint itself.
 * The graphic window is what `open printer` records.
 * One program may open both, but there is no way to draw a yabasic primitive
   into a yab view or a yab `draw` command into the graphic window.

@@ -434,13 +434,17 @@ YabView *create_view(YabWindow *window, double x1, double y1, double x2,
     return NULL;
   }
   BView *view = new BView(surface, "rk-yab-view", B_FOLLOW_NONE, 0);
+  /* yab's YabView starts out in the panel colour with black ink and the
+     system's plain font, and so does a view here: a program that sets none of
+     them gets yab's defaults rather than white. */
+  rgb_color background = ui_color(B_PANEL_BACKGROUND_COLOR);
   canvas->Lock();
   canvas->AddChild(view);
-  view->SetHighColor(255, 255, 255, 255);
+  view->SetHighColor(background);
   view->FillRect(surface);
+  view->SetLowColor(background);
   view->SetDrawingMode(B_OP_COPY);
   BFont font(*be_plain_font);
-  font.SetSize(12.0f);
   view->SetFont(&font);
   canvas->Unlock();
 
@@ -452,11 +456,8 @@ YabView *create_view(YabWindow *window, double x1, double y1, double x2,
   entry->canvas = canvas;
   entry->view = view;
   entry->font = font;
-  entry->background.red = 255;
-  entry->background.green = 255;
-  entry->background.blue = 255;
-  entry->background.alpha = 255;
-  entry->low = entry->background;
+  entry->background = background;
+  entry->low = background;
   entry->high.red = 0;
   entry->high.green = 0;
   entry->high.blue = 0;
@@ -536,8 +537,18 @@ bool refresh_window(YabWindow *window) {
 
   uint8 *bits = (uint8 *)window->frame->Bits();
   if (bits) {
-    memset(bits, 0xff, (size_t)window->frame->BytesPerRow() *
-                           (size_t)(window->frame->Bounds().Height() + 1.0f));
+    rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
+    uint32 pixel = ((uint32)base.alpha << 24) | ((uint32)base.red << 16) |
+                   ((uint32)base.green << 8) | (uint32)base.blue;
+    size_t row_bytes = (size_t)window->frame->BytesPerRow();
+    int32 width = window->frame->Bounds().IntegerWidth() + 1;
+    int32 rows = window->frame->Bounds().IntegerHeight() + 1;
+    for (int32 y = 0; y < rows; y++) {
+      uint32 *row = (uint32 *)(bits + (size_t)y * row_bytes);
+      for (int32 x = 0; x < width; x++) {
+        row[x] = pixel;
+      }
+    }
   }
   for (int i = 0; i < count; i++) {
     YabView *view = visible[i];
@@ -979,7 +990,9 @@ public:
   }
 
   void Draw(BRect update) {
-    SetHighColor(255, 255, 255, 255);
+    /* The window's own content is the panel colour, as in yab; a view paints
+       over it. */
+    SetHighColor(ui_color(B_PANEL_BACKGROUND_COLOR));
     FillRect(update);
     if (fOwner && fOwner->frame) {
       /* The frame has no child view, so this blit takes no lock: the window
@@ -3186,6 +3199,24 @@ int rk_yab_draw_flush(const char *view_name) {
   /* Repaint every visible view, not only this one: overlapping views (stack
      pages) then composite in creation order, as yab's do. */
   return refresh_window(view->window) ? 1 : 0;
+}
+
+/* Called by the interpreter after each drawing command, so the command is on
+   screen when it returns, the way yab's drawing goes straight into the view.
+   This one never raises an error: `draw set` also colours bitmaps, which have
+   no window, and a window that is briefly busy is repainted by the next
+   command. `draw flush` is the command that reports a missing view. */
+int rk_yab_draw_show(const char *view_name) {
+  clear_error();
+  YabView *view = find_view(view_name);
+  if (!view) {
+    return 1;
+  }
+  if (!refresh_window(view->window)) {
+    clear_error();
+    return 0;
+  }
+  return 1;
 }
 
 int rk_yab_screenshot(double x1, double y1, double x2, double y2,

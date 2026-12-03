@@ -56,6 +56,14 @@ static void expect(int ok) {
   }
 }
 
+/* yab draws straight into the view on screen, so every drawing command is
+   visible as soon as it returns. A view here is an offscreen bitmap, so each
+   command composites its window afterwards. `draw flush` still exists, for
+   programs that call it, and refreshes the whole window. */
+static void show_drawing(const char *view) {
+  rk_yab_draw_show(view);
+}
+
 void rk_yab_note_font(const char *spec) {
   if (!spec || !*spec) {
     return;
@@ -178,6 +186,7 @@ void rk_yab_command(struct command *cmd) {
     char *property = take_string();
 
     expect(rk_yab_view_set_colour(property, r, g, b, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWTEXT: {
@@ -187,6 +196,7 @@ void rk_yab_command(struct command *cmd) {
     double x = take_number();
 
     expect(rk_yab_draw_text(x, y, text, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWDOT: {
@@ -195,6 +205,7 @@ void rk_yab_command(struct command *cmd) {
     double x = take_number();
 
     expect(rk_yab_draw_dot(x, y, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWLINE: {
@@ -205,6 +216,7 @@ void rk_yab_command(struct command *cmd) {
     double x1 = take_number();
 
     expect(rk_yab_draw_line(x1, y1, x2, y2, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWRECT: {
@@ -215,6 +227,7 @@ void rk_yab_command(struct command *cmd) {
     double x1 = take_number();
 
     expect(rk_yab_draw_rect(x1, y1, x2, y2, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWROUNDRECT: {
@@ -227,6 +240,7 @@ void rk_yab_command(struct command *cmd) {
     double x1 = take_number();
 
     expect(rk_yab_draw_roundrect(x1, y1, x2, y2, radius_x, radius_y, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWCIRCLE: {
@@ -236,6 +250,7 @@ void rk_yab_command(struct command *cmd) {
     double cx = take_number();
 
     expect(rk_yab_draw_circle(cx, cy, radius, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWELLIPSE: {
@@ -246,6 +261,7 @@ void rk_yab_command(struct command *cmd) {
     double cx = take_number();
 
     expect(rk_yab_draw_ellipse(cx, cy, rx, ry, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWARC: {
@@ -258,6 +274,7 @@ void rk_yab_command(struct command *cmd) {
     double cx = take_number();
 
     expect(rk_yab_draw_arc(cx, cy, rx, ry, from, to, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWCURVE: {
@@ -267,6 +284,7 @@ void rk_yab_command(struct command *cmd) {
       xy[count] = take_number();
     }
     expect(rk_yab_draw_curve(xy, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWTRIANGLE: {
@@ -276,6 +294,7 @@ void rk_yab_command(struct command *cmd) {
       xy[count] = take_number();
     }
     expect(rk_yab_draw_triangle(xy, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWPOLYGON: {
@@ -285,6 +304,7 @@ void rk_yab_command(struct command *cmd) {
       xy[count] = take_number();
     }
     expect(rk_yab_draw_polygon(xy, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWPOLYGON2: {
@@ -317,6 +337,7 @@ void rk_yab_command(struct command *cmd) {
     }
     expect(rk_yab_draw_polygon2((const double *)array->pointer,
                                 array->bounds[0] / 2, view));
+    show_drawing(view);
     break;
   }
   case cYABDRAWFLUSH: {
@@ -1059,6 +1080,7 @@ void rk_yab_command(struct command *cmd) {
     double x = take_number();
 
     expect(rk_yab_bitmap_draw(x, y, id, mode, view));
+    show_drawing(view);
     break;
   }
   case cYABBITMAPDRAW2: {
@@ -1071,6 +1093,7 @@ void rk_yab_command(struct command *cmd) {
     double x1 = take_number();
 
     expect(rk_yab_bitmap_draw_rect(x1, y1, x2, y2, id, mode, view));
+    show_drawing(view);
     break;
   }
   case cYABBITMAPGET: {

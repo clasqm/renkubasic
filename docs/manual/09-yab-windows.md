@@ -36,6 +36,11 @@ window's contents go. The window itself stays open and can be filled again.
 A window's **close box is ignored** (§2.3). A program closes its windows with
 `window close`, usually after its own Done button or `_QuitRequested` message.
 
+A window that is still open when the program ends **stays on the screen**, as it
+does in yab. The interpreter prints `---Program done, press RETURN---` and waits,
+and the window remains up until you press RETURN or Ctrl-C in the terminal. If
+you do not want that, close the window in the program.
+
 ## 9.2 Asking about a window
 
 ```
@@ -152,8 +157,9 @@ layout mainly affects the ones created afterwards inside containers.
 
 ## 9.6 Drawing
 
-Every `draw` command ends with the name of the view it draws into. Nothing
-appears until `draw flush` for that view.
+Every `draw` command ends with the name of the view it draws into. A drawing
+command is on the screen as soon as it returns, as it is in yab: the view is
+repainted after each one.
 
 ```
 draw set "bgcolor", 32, 32, 64, "board"
@@ -167,6 +173,11 @@ The colour names are `bgcolor` (also `background`), `lowcolor` and
 `highcolor`. With two strings it sets the view's font, using the specification
 of §8.5, and records that font as the interpreter's current font, so
 `peek$("font")` agrees with it.
+
+A new view has defaults, so a program need not set any of them: the system's
+panel colour (the usual Haiku grey) as its background and low colour, black as
+its high colour, and the system's plain font. These are yab's defaults. The
+part of a window not covered by a view is the panel colour too.
 
 **Shapes.**
 
@@ -203,8 +214,10 @@ draw flush "board"
 ```
 
 The whole window is repainted, not just that one view; the view name must
-exist, but it is the window that is refreshed. A program that draws in a loop
-should flush once at the end, not after every shape.
+exist, but it is the window that is refreshed. Because every drawing command
+now repaints its window, `draw flush` is only needed by a program written for
+an older build or for a yab window whose views overlap; the command is kept so
+that such a program runs unchanged.
 
 **Measuring text.**
 

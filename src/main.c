@@ -16,6 +16,7 @@
 #ifndef YABASIC_INCLUDED
 #include "yabasic.h"
 #include "rk_gui.h" /* Haiku graphic window bridge */
+#include "yabcompat/rk_yab.h" /* yab GUI windows, for the end-it wait */
 #include "yabcompat/rk_yab_runtime.h" /* yab GUI commands */
 #endif
 #include "bison.h"
@@ -977,7 +978,12 @@ static void end_it(void) /* perform shutdown-operations */
     waitpid(backpid, &status, 0);
     backpid = -1;
   }
-  if ((con_xcap_inized || winopened) && endreason != rREQUEST) {
+  /* A yab window is left on the screen too: yab's own application loop keeps
+     running after the program stops, so the window stays until the user acts
+     in the terminal. The wait is the same RETURN prompt the graphic window
+     uses, and Ctrl-C still ends the program from there. */
+  if ((con_xcap_inized || winopened || rk_yab_window_count() > 0) &&
+      endreason != rREQUEST) {
 #else
   if (!Commandline && endreason != rREQUEST) {
 #endif
