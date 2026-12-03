@@ -3,12 +3,6 @@
 Phase 0 deliverable, companion to [BUILDING.md](../BUILDING.md). Every item below was found
 in the reference trees that ship with this project:
 
-* `yabasic/yabasic-2.92.1/` — interpreter core, taken as the language baseline.
-* `yab/yab-1.8.3/` — the compatibility target.
-
-File/line references are to those trees and are given so the Phase 1 edits can be made and
-reviewed without re-reading 20 000 lines. "Cascade" says how far a removal spreads.
-
 ---
 
 ## 1. Operating-system detection

@@ -4,17 +4,16 @@ This chapter is yabasic's graphics: one window holding one bitmap, a fixed set
 of drawing commands, and the printer. It is not the yab window of chapter 9 —
 the two are separate, and neither accepts the other's statements.
 
-## Example:
+**Example:**
 
-window open 100, 100 to 400, 300, "main", "Hello"
+```
+open window 300, 200
+text 10, 20, "hello from RenkuBASIC"
+line 10, 30 to 250, 30
+```
+![A yabasic-style window](../manual_images/01-0.png)
 
-view 0, 0 to 300, 200, "canvas1", "main"
-
-draw text 10, 20, "hello from RenkuBASIC", "canvas1"
-
-![A yab-style image](../manual_images/01-1.png)
-
-## 8.1 Opening and closing
+## **8.1 Opening and closing**
 
 ```
 open window width, height
@@ -237,3 +236,4 @@ The two do not mix:
 * The graphic window is what `open printer` records.
 * One program may open both, but there is no way to draw a yabasic primitive
   into a yab view or a yab `draw` command into the graphic window.
+

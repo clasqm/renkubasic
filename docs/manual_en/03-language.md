@@ -70,6 +70,12 @@ There is one numeric type: a double-precision floating-point number. Integers
 are numbers with nothing after the point, and large integers lose precision the
 way any double does.
 
+The implication is that there's little point shoehorning your numbers into
+integer format - your program will not save memory or run faster. If you are
+used to indicating integer variables with the % symbol you can do that, but it
+will just be a little reminder for yourself. A wayward division can un-integer
+your variable while leaving the % in pace.
+
 
 |Form            |Example     |Value                       |
 |---|---|---|
@@ -79,8 +85,8 @@ way any double does.
 |hexadecimal     |`0x10`, `0xff`|16, 255                     |
 |binary          |`0b1010`    |10                          |
 
-Hexadecimal and binary digits may be written in either case. The literal
-spellings are covered again with their conversions in 
+Hexadecimal and binary digits may be written in either upper or lower case. The
+literal spellings are covered again with their conversions in 
 [4.7](04-strings.md#47-numbers-and-strings).
 
 Four constants are built in, and none of them is a variable you can assign to:
@@ -132,7 +138,7 @@ Division by zero is not fatal: the interpreter prints a note and the result is
 the largest double, so test the divisor when it may be zero. `/` always produces
 a fraction; there is no integer division operator, so use `int(a / b)`.
 
-### The logical operators are not the bit operators
+### 3.3.1 The logical operators are not the bit operators
 
 `and`, `or` and `not` are the condition operators. `and()`, `or()`, `eor()`, `
 bitnot()`, `shl()` and `shr()` are functions working on the 32-bit integer value
@@ -194,7 +200,7 @@ the clock when the program starts. You can seed it yourself with `poke
 
 ## 3.5 Conditions
 
-### Long form
+### 3.5.1 Long form
 
 ```
 if condition then
@@ -224,7 +230,7 @@ sub classify$(n)
   return r$
 end sub
 ```
-### Short form
+### 3.5.2 Short form
 
 Without `then`, an `if` covers the rest of its line, including every statement
 after a colon:
@@ -238,7 +244,7 @@ body is written with a trailing colon: `if (1 < 2) :`
 
 ## 3.6 Loops
 
-### `for`
+### `3.6.1 for..next`
 
 ```
 for i = start to limit [step increment]
@@ -263,7 +269,7 @@ print i         rem 5.2
 The `next` variable is optional; when you write it, it must be the same name as
 the `for` variable.
 
-### `while`
+### `3.6.2 while..wend`
 
 ```
 while condition
@@ -272,7 +278,7 @@ wend
 ```
 The condition is tested before every iteration, so the body may run zero times.
 
-### `repeat`
+### `3.6.3 repeat..until`
 
 ```
 repeat
@@ -284,7 +290,7 @@ Apart from that, choosing between this and the `while .. wend` loop is pretty
 much a question of familiarity: whichever you learned first will no doubt feel
 natural to you.
 
-### `do`
+### `3.6.4 do..loop`
 
 ```
 do
@@ -300,7 +306,7 @@ while (true)
       statements
 wend
 ```
-### `break` and `continue`
+### `3.6.5 break` and `continue`
 
 `break` leaves the innermost loop, or the innermost `switch` when it is inside
 one. `break n` leaves `n` enclosing loops (and switch statements). `continue`
@@ -318,7 +324,7 @@ print a, b      rem 3   4
 `break` outside a loop or switch, and `continue` outside a loop, are compile
 errors.
 
-## 3.7 `switch`
+## 3.7 `switch..end switch`
 
 ```
 switch expression
@@ -371,8 +377,8 @@ print x        rem 111
 
 **We mention this only for the sake of historical completeness. RenkuBASIC is
 capable of modern, structured programming that makes line numbers and GOTO
-programming unnecessary. We would have removed it completely if we could figure
-out how else to use the restore command.**
+programming unnecessary. We would have removed labels completely if we could
+figure out how else to use the `restore` command.**
 
 `goto target` continues at a label; `gosub target` remembers the place and `
 return` comes back to it. A target is a label name or a line number.

@@ -228,7 +228,7 @@ tabview 10, 10 to 260, 200, "tabs", "top", "main"
 splitview 10, 220 to 260, 300, "split", true, false, "main"
 stackview 280, 140 to 440, 220, "stack", 2, "main"
 ```
-### Naming the child views
+### 10.8.1 Naming the child views
 
 Each split or stack pane is a view of its own and is named after its container.
 A tab page is not addressable (see below).
@@ -343,3 +343,4 @@ while(inloop)
     if(window count<1) inloop = false
 wend
 ```
+

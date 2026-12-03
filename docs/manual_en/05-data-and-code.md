@@ -62,7 +62,7 @@ first dimension is number 1.
 After `arrayerase(a())` the name is free again; using it before a new `dim` is
 the usual "array is not defined" error.
 
-### Array references
+### 5.1.1 Array references
 
 A subroutine that is to work on an array is given a reference: the parameter is
 written `a()`, and the call passes `a()`:
@@ -132,6 +132,8 @@ sub double_it(n)
 end sub
 
 
+
+
 x = 5
 y = double_it(x)
 print y         rem 10
@@ -148,7 +150,7 @@ g = 1
 bump()
 print g         rem 2
 ```
-### `local` and `static`
+### `5.3.1 local` and `static`
 
 `local` declares names that belong to one call. They start empty (0 or `""`) on
 every call, which is what makes recursion work:
@@ -179,7 +181,7 @@ print counter()         rem 2
 ```
 Both `local` and `static` are only allowed inside a subroutine.
 
-### `numparams`
+### `5..3.2 numparams`
 
 `numparams` (also spelled `numparam`) is the number of arguments actually passed
 to the current subroutine. A parameter that was not passed holds 0 or `""`, so a
@@ -210,7 +212,7 @@ import mathx
 The name is written without quotes and without the `.yab` extension, so `import
 mathx` reads `mathx.yab`. The interpreter looks for it in the current directory
 first, then beside the main program, then in the directory named by `
-\--librarypath` (§1). The same search is used for libraries imported by
+\\--librarypath` (§1). The same search is used for libraries imported by
 libraries.
 
 **Namespaces.** Every subroutine in a library is reachable through the library
@@ -222,7 +224,7 @@ import mathx
 print square(4)             rem an exported sub
 print mathx.hidden(1)       rem a sub that is not exported
 ```
-`export` is written before `sub` in the library:
+`export` is written before every `sub` in the library:
 
 ```
 export sub square(n)
@@ -292,7 +294,7 @@ next i
 ```
 `renkubasic --docu program.yab` prints the collected lines and does not run the
 program. LibreOffice-style `\--docu_` spellings pause every 24 lines; see `
-\--help`. `doc` lines in an imported library are not collected — only the main
+\\--help`. `doc` lines in an imported library are not collected — only the main
 program's.
 
 **Compatibility.** `docu$` is a normal global string array here. yabasic 2.92.1

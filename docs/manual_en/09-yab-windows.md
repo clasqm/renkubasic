@@ -9,7 +9,7 @@ Positions are pixels inside the window, with (0, 0) at the top left. A
 rectangle is written `x1, y1 to x2, y2` and includes both corner pixels, so `0,
 0 to 359, 259` is 360 by 260 pixels.
 
-## Example
+**Example**
 
 window open 100, 100 to 400, 300, "main", "Hello"
 

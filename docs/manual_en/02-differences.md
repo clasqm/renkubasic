@@ -1,4 +1,4 @@
-# 2\. Differences from yabasic and yab
+# 2 Differences from yabasic and yab
 
 RenkuBASIC keeps both languages as close as it can, and then stops where
 keeping them would mean shipping a second platform backend or a command that
@@ -19,21 +19,21 @@ There are three kinds of entry:
 * **Kept** — yab's behaviour is surprising, but it is what yab does, so a program
   that relied on it still works.
 
-## 1\. Coming from yabasic 2.92.1
+## 2.1 Coming from yabasic 2.92.1
 
-### 1.1 Removed
+### 2.1.1 Removed
 
-`bind`** and standalone programs.** The statement, the `\--bind`/`\-bind`
+`bind`\** and standalone programs.** The statement, the `\--bind`/`\-bind`
 options, the bound-program loader and `whereami.c` are gone. A program is a text
 file that you run with `renkubasic program.yab`. Calling `bind` now fails with
-an explanation instead of writing a file, and `\--bind` fails before reading the
-program.
+an explanation instead of writing a file, and `\--bind` fails before reading
+the program.
 
-**The X11 window.** `\--display` is rejected with an explanation, and the window
-is a native Haiku window. The X11 colour and font names that yabasic's `\--fg`, `
-\--bg` and `\--font` used are not parsed: `\--font` takes the TrueType
-specification described in chapter 1, and the colour options are accepted with
-no effect.
+**The X11 window.** `\--display` is rejected with an explanation, and the
+window is a native Haiku window. The X11 colour and font names that yabasic's `
+\\--fg`, ` \\--bg` and `\\--font` used are not parsed: `\\--font` takes the
+TrueType specification described in chapter 1, and the colour options are
+accepted with no effect.
 
 **Windows.** The GDI window, the Windows console layer, winspool printing and the `
 .exe`/drive-letter rules are not compiled. They were deleted rather than
@@ -42,7 +42,7 @@ stubbed, so there is no second backend to keep in step with upstream.
 **No per-user configuration.** Settings come from the command line and from the
 program; there is no dot-file to edit.
 
-### 1.2 Changed
+### 2.1.2 Changed
 
 **Fonts are TrueType.** A font is `Family`, `Family, Style`, `Family, Size` or `
 Family, Style, Size`; there are no bitmap fonts on Haiku. `draw set` with a font
@@ -62,12 +62,12 @@ there is no separate window size for the printer, and the window's drawing is
 kept in an offscreen bitmap, which is why `getbit$` and `screenshot` can read it
 and why redrawing after an expose needs no replay of the primitives.
 
-`text`** with three strings is yab's widget form.** yabasic has a `text` form
+`text`\** with three strings is yab's widget form.** yabasic has a `text` form
 that takes coordinates and three strings; in the merged grammar yab's reading
 wins, because it is the one a yab program can contain. The graphic-window form (`
 text x, y, "string"`) is unaffected.
 
-### 1.3 Kept, but only in context
+### 2.1.3 Kept, but only in context
 
 `set`, `get`, `count`, `add`, `remove`, `image`, `sort`, `select`, `expand`, `
 collapse` and `column` are keywords only directly after the command word that
@@ -76,7 +76,7 @@ ordinary names, so a yabasic program that counts with a variable called `count`
 still runs unchanged. This is why the scanner has a separate keyword state
 rather than reserving the words outright.
 
-### 1.4 Unchanged
+### 2.1.4 Unchanged
 
 Everything else in yabasic 2.92.1 is the upstream interpreter: control flow,
 arrays, `data`/`read`, subroutines, `local`/`static`/`numparams`, strings with
@@ -84,13 +84,13 @@ their `using` formats, `import` with namespaces, `compile`/`execute`/`eval`,
 file I/O, `peek`/`poke`, `system`/`system$`, the FFI when enabled, the escape
 sequences, and the option set other than the exceptions in chapter 1.
 
-## 2\. Coming from yab 1.8.3
+## 2.2 Coming from yab 1.8.3
 
 yab is a yabasic fork of 2005 with GUI commands added. Its language is a subset
 of the one here, so the interesting differences are all in the GUI layer and in
 a handful of commands yab never finished.
 
-### 2.1 Removed
+### 2.2.1 Removed
 
 `draw svg`**.** yab draws an SVG file with libsvg and `BSVGView`, and only when
 it is compiled with `LIBBSVG` — its own release leaves that off, so yab 1.8.3
@@ -104,15 +104,15 @@ anywhere, and `BitmapDrag()` has an empty body, so no yab program can contain
 the statement. The compatible behaviour is a syntax error, which is what this
 interpreter gives.
 
-**The five-argument `alert` function.** yab has both an `alert` statement and an `
-alert text$, button1$, button2$, button3$, icon$` *function* that returns the
-number of the button pressed. The interpreter's function dispatcher takes at
-most four arguments, so only the statement exists here: `alert text$, button$,
-icon$`. Use a small window with buttons when you need three choices and an
-answer. Alternatively, you can make a system call to the `/boot/system//bin/alert`
-utility
+**The five-argument `alert` function.** yab has both an `alert` statement and an ```
+alert text``$, button1$``, button2``$, button3$``, icon$``` *function* that
+returns the number of the button pressed. The interpreter's function dispatcher
+takes at most four arguments, so only the statement exists here: ```alert text``$,
+button$``, icon$```. Use a small window with buttons when you need three choices
+and an answer. Alternatively, you can make a system call to the `
+/boot/system//bin/alert` utility
 
-### 2.2 Gaps
+### 2.2.2 Gaps
 
 These may be filled in later rounds. Each is listed with what to do meanwhile.
 
@@ -129,12 +129,12 @@ These may be filled in later rounds. Each is listed with what to do meanwhile.
 |Column box           |horizontal scrolling                                                |vertically scrolling only; a column wider than the box is clipped                                                    |
 |`textedit`           |scrollbars                                                          |wraps text, no scrollbars yet                                                                                        |
 |`texturl`            |a link                                                              |the URL is a tool tip; there is no URL handler                                                                       |
-|`spincontrol`        |yab's own spinner                                                   |a text field with `\+`/`\-` buttons; Haiku has no spinner                                                            |
+|`spincontrol`        |yab's own spinner                                                   |a text field with `\+`/`\-` buttons; Haiku has no spinner                                                          |
 |Split view           |a draggable bar                                                     |two panes; only `splitview set` moves the bar                                                                        |
 |Scrollbar            |scrolls a view's contents                                           |attaches a bar to the window over the view's edge                                                                    |
 |Sound                |yab's own sound device                                              |one sound at a time, no mixing, no seeking, no length query                                                          |
 
-### 2.3 Kept, although it looks wrong
+### 2.2.3 Kept, although it looks wrong
 
 These are yab behaviours, not port bugs. A program ported from yab depends on
 them.
@@ -146,7 +146,7 @@ window cannot be destroyed from its own thread without leaving the interpreter
 holding freed objects. A cooperative shutdown is future work, and until then a
 window with a close box that does nothing is the expected behaviour.
 
-`shortcut`** is Command plus a key.** `key$` is one character, optionally
+`shortcut`\** is Command plus a key.** `key$` is one character, optionally
 preceded by `s`, `c`, `o` in any order, with the last character always the key.
 Haiku turns the registration into a Command+key shortcut, so Control and Option
 combinations never fire — they arrive as control characters or unmapped keys
@@ -154,14 +154,14 @@ and never reach the lookup. This is yab's own limitation, which its
 documentation states. The shortcut's message reaches `message$` with no widget
 name in front of it, unlike every other event.
 
-`mouse message$`** and `keyboard message$` are state, not events.** They read the
-pointer and the key that is down while the view holds the keyboard, rather than
-taking items off the event queue. A RenkuBASIC view is an offscreen bitmap, so
-the point is mapped onto the named view whose rectangle contains it: the
-topmost of two overlapping views wins, and the keyboard belongs to the view
+`mouse message$`\** and `keyboard message$` are state, not events.** They read
+the pointer and the key that is down while the view holds the keyboard, rather
+than taking items off the event queue. A RenkuBASIC view is an offscreen
+bitmap, so the point is mapped onto the named view whose rectangle contains it:
+the topmost of two overlapping views wins, and the keyboard belongs to the view
 that was last clicked, not to a child control that took the focus itself.
 
-`ismousein`** follows the view, not the controls in it.** A Haiku control takes
+`ismousein`\** follows the view, not the controls in it.** A Haiku control takes
 the pointer messages that land on it, so hovering a button inside a view leaves
 that view's flag unchanged. yab's views have the same shape.
 
@@ -169,7 +169,7 @@ that view's flag unchanged. yab's views have the same shape.
 message$` for a view that `view dropzone` named. The drop arrives at the
 window's display view, which looks up the view under the drop point.
 
-`treebox sort`** keeps each item under its parent.** It is the full-list sort
+`treebox sort`\** keeps each item under its parent.** It is the full-list sort
 with level skipping, as in yab.
 
 **A `dropbox` selection is 1-based.** yab's `DropBoxGetNum` is 0-based while
@@ -177,15 +177,15 @@ every other list is 1-based; here the drop box follows the other lists, so `
 select n` and the getters agree. A program that added one to the drop box answer
 must stop doing so.
 
-`default_timezone`** answers an index.** yab declared it as a number and never
+`default_timezone`\** answers an index.** yab declared it as a number and never
 returned one, so there was no behaviour to match. It returns the default zone's
 position in `timezones_available$`, counting from 0, or -1 when the roster
 cannot name a default.
 
-`arrayerase`** prints nothing.** yab prints `array 'x()' is Deleted`; that is
+`arrayerase`\** prints nothing.** yab prints `array 'x()' is Deleted`; that is
 debug output, and a statement should not change a program's output.
 
-`draw polygon2`** takes no outer parentheses.** The grammar yab never ran has
+`draw polygon2`\** takes no outer parentheses.** The grammar yab never ran has
 them; yab's own example does not. This interpreter follows the example, like
 every other `draw` statement.
 
@@ -193,7 +193,7 @@ every other `draw` statement.
 view$` is accepted; the comma spelling is not, because in this grammar the
 four-argument reading wins that shift (and loses the same one in yab).
 
-### 2.4 The properties that exist
+### 2.2.4 The properties that exist
 
 `window get` knows `exists`, `width`, `height`, `position-x`, `position-y`, `
 frame-width`, `frame-height`, `minimum-width`, `minimum-height`, `maximum-width`
@@ -208,7 +208,7 @@ deactivate`, `disable-updates`, `enable-updates`); and the pair form (`resizeto`
 Anything else is a runtime error that names the property. Chapter 9 lists the
 arguments of each.
 
-### 2.5 Extensions beyond yab
+### 2.2.5 Extensions beyond yab
 
 Three things exist here that yab has no form for. They are additions, not
 changes, so a yab program is unaffected.
@@ -220,18 +220,18 @@ changes, so a yab program is unaffected.
 * `\--yab-os-names`, for programs that must keep comparing `peek$("os")` with `
   "Haiku"`.
 
-## 3\. Migration checklist
+## 2.3 Migration checklist
 
 Work down the list; each step names the difference it repairs.
 
 1.  `bind` — delete the `bind` statement and any `\--bind` in a build script.
     Ship the `.yab` file and start it with `renkubasic program.yab`.
 2.  **OS detection** — replace `peek$("os") = "Haiku"` with `peek$("yabos") =
-    "Haiku"`, or start the program with `\--yab-os-names` and leave the
+    "Haiku"`, or start the program with `\\--yab-os-names` and leave the
     comparison alone. `peek$("os")` now answers `"haiku"`/`"renkuos"`.
 3.  **X11** — delete `\--display`, and any X11 colour or font name passed to `
-    \--fg`, `\--bg` or `\--font`. Use the TrueType specification for fonts; set
-    colours from inside the program.
+    \\--fg`, `\\--bg` or `\\--font`. Use the TrueType specification for fonts;
+    set colours from inside the program.
 4.  **Printing** — replace a call to `lpr` (usually through `system`) with `open
     printer "file.ps"` and hand the file to a PostScript interpreter, or with `
     open printer` and choose a printer in the dialog at `close printer`.
@@ -240,7 +240,7 @@ Work down the list; each step names the difference it repairs.
 6.  `canvas drag` — delete it; it never ran in yab either.
 7.  **Three-button `alert`** — replace the function with the `alert` statement
     and, where the answer matters, a small window with three buttons. Or shell
-    out to `/bin/alert`
+    out to `/bin/alert.`
 8.  `filepanel` — add the fourth argument (the suggested file name; pass `""`
     when loading). yab 1.8 itself requires it, so a program written since 2021
     already has it.
@@ -255,7 +255,7 @@ Work down the list; each step names the difference it repairs.
     text on its buttons and menus, it will not: only `translate$()` and `menu
     translate$()` look in a catalog here.
 
-## 4\. Not documented here on purpose
+## 2.4 Not documented here on purpose
 
 * The Windows and Unix chapters of yabasic's manual: drive letters, `.exe`, `lpr`
   , X11 display and colour names. The options are gone, and chapter 1 documents
