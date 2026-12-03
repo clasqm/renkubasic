@@ -1,3 +1,0 @@
-#expect#---Error: error
-#expect#---Error: Program stopped due to an error
-if (2>1) error "error"

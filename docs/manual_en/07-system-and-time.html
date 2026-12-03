@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+	<meta charset="utf-8"/>
+</head>
+<body>
+
+<h1 id="7.peekingsystemtimeandtheffi">7. Peeking, system, time and the FFI</h1>
+
+<p>The interpreter exposes some of its own state through <code>peek</code>/<code>peek$</code> and
+<code>poke</code>, can run other programs, knows the date and the clock, and — when the
+build enables it — can call C functions from shared libraries. This chapter
+documents all of that, plus Haiku&#8217;s file attributes.</p>
+
+<h2 id="7.1peek—numbers">7.1 <code>peek</code> — numbers</h2>
+
+<pre><code>print peek(&quot;winwidth&quot;)
+</code></pre>
+
+<p>The key is a string and is matched without regard to case. An unknown key is a
+runtime error, so a program cannot probe for one.</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Key </th>
+	<th> Answers </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>winwidth</code>, <code>winheight</code> </td>
+	<td> the graphic window&#8217;s size in pixels </td>
+</tr>
+<tr>
+	<td> <code>fontheight</code> </td>
+	<td> the height of the current graphic font </td>
+</tr>
+<tr>
+	<td> <code>screenwidth</code>, <code>screenheight</code> </td>
+	<td> the terminal&#8217;s size in columns and rows </td>
+</tr>
+<tr>
+	<td> <code>screenposx</code>, <code>screenposy</code> </td>
+	<td> the terminal cursor position, or -1 before the terminal layer is started </td>
+</tr>
+<tr>
+	<td> <code>displaywidth</code>, <code>displayheight</code> </td>
+	<td> the size of the screen in pixels </td>
+</tr>
+<tr>
+	<td> <code>argument</code>, <code>arguments</code> </td>
+	<td> the number of program arguments left (§7.6) </td>
+</tr>
+<tr>
+	<td> <code>version</code> </td>
+	<td> the yabasic language level as a number, <code>2.92</code> </td>
+</tr>
+<tr>
+	<td> <code>error</code> </td>
+	<td> the interpreter&#8217;s last error code, 0 when there is none </td>
+</tr>
+<tr>
+	<td> <code>isbound</code> </td>
+	<td> always 0; <code>bind</code> no longer exists (§2) </td>
+</tr>
+<tr>
+	<td> <code>last_foreign_function_call_okay</code> </td>
+	<td> 1 when the last FFI call succeeded </td>
+</tr>
+<tr>
+	<td> <code>secondsrunning</code>, <code>millisrunning</code> </td>
+	<td> time since the program started </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>peek(1)</code> and <code>peek(#1)</code> are not this function: with a number it reads one byte
+from an open stream (§6.4). The quotes are what distinguishes the two.</p>
+
+<h2 id="7.2peek—strings">7.2 <code>peek$</code> — strings</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Key </th>
+	<th> Answers </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>version</code> </td>
+	<td> the language level, <code>&quot;2.92.1&quot;</code> </td>
+</tr>
+<tr>
+	<td> <code>renkuversion</code> </td>
+	<td> the RenkuBASIC release, <code>&quot;0.1.0&quot;</code> </td>
+</tr>
+<tr>
+	<td> <code>os</code> </td>
+	<td> <code>&quot;haiku&quot;</code> or <code>&quot;renkuos&quot;</code> </td>
+</tr>
+<tr>
+	<td> <code>yabos</code> </td>
+	<td> <code>&quot;Haiku&quot;</code> or <code>&quot;RenkuOS&quot;</code> </td>
+</tr>
+<tr>
+	<td> <code>directory</code> </td>
+	<td> the current working directory </td>
+</tr>
+<tr>
+	<td> <code>program_file_name</code> </td>
+	<td> the program&#8217;s file name </td>
+</tr>
+<tr>
+	<td> <code>program_name</code> </td>
+	<td> the program file&#8217;s name, without its directory </td>
+</tr>
+<tr>
+	<td> <code>interpreter_path</code> </td>
+	<td> the path the interpreter was started from </td>
+</tr>
+<tr>
+	<td> <code>library</code> </td>
+	<td> the library the current statement came from </td>
+</tr>
+<tr>
+	<td> <code>argument</code>, <code>arguments</code> </td>
+	<td> the next program argument, consumed as it is read </td>
+</tr>
+<tr>
+	<td> <code>font</code> </td>
+	<td> the graphic font&#8217;s specification </td>
+</tr>
+<tr>
+	<td> <code>textalign</code> </td>
+	<td> the graphic text alignment, <code>&quot;lt&quot;</code>, <code>&quot;ct&quot;</code> and so on </td>
+</tr>
+<tr>
+	<td> <code>windoworigin</code> </td>
+	<td> the graphic window&#8217;s origin </td>
+</tr>
+<tr>
+	<td> <code>error</code> </td>
+	<td> the text of the last error </td>
+</tr>
+<tr>
+	<td> <code>infolevel</code> </td>
+	<td> the current message level </td>
+</tr>
+<tr>
+	<td> <code>console_foreground_color</code>, <code>console_background_color</code> </td>
+	<td> the terminal colours, or <code>&quot;unset&quot;</code> </td>
+</tr>
+<tr>
+	<td> <code>console_foreground_intensity</code> </td>
+	<td> <code>legacy</code>, <code>normal</code> or <code>bright</code> </td>
+</tr>
+<tr>
+	<td> <code>console_color_mode</code> </td>
+	<td> the same as the intensity, with <code>standard</code> for <code>normal</code> </td>
+</tr>
+<tr>
+	<td> <code>last_foreign_function_call_error_text</code> </td>
+	<td> why the last FFI call failed </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>peek$(&quot;env&quot;, name$)</code> reads an environment variable — the two-argument form is
+the only use of a second <code>peek$</code> argument:</p>
+
+<pre><code>home$ = peek$(&quot;env&quot;, &quot;HOME&quot;)
+</code></pre>
+
+<p>The OS names are the ones described in <a href="01-running.md#which-operating-system-which-version">1</a>;
+<code>peek$(&quot;yabos&quot;)</code> is the spelling a yab program compares against.</p>
+
+<h2 id="7.3poke—changingtheinterpreter">7.3 <code>poke</code> — changing the interpreter</h2>
+
+<pre><code>poke &quot;infolevel&quot;, &quot;debug&quot;
+poke &quot;random_seed&quot;, 42
+poke #1, 65
+</code></pre>
+
+<table>
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Key </th>
+	<th> Takes </th>
+	<th> Does </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>random_seed</code> </td>
+	<td> number </td>
+	<td> seeds the random generator </td>
+</tr>
+<tr>
+	<td> <code>infolevel</code> </td>
+	<td> string </td>
+	<td> sets the message level (<code>d</code>, <code>n</code>, <code>w</code>, <code>e</code>, <code>f</code>) </td>
+</tr>
+<tr>
+	<td> <code>font</code> </td>
+	<td> string </td>
+	<td> records the graphic font specification </td>
+</tr>
+<tr>
+	<td> <code>fontheight</code> </td>
+	<td> number </td>
+	<td> sets the graphic font height </td>
+</tr>
+<tr>
+	<td> <code>textalign</code> </td>
+	<td> string </td>
+	<td> sets the graphic text alignment </td>
+</tr>
+<tr>
+	<td> <code>windoworigin</code> </td>
+	<td> string </td>
+	<td> moves the graphic window&#8217;s origin </td>
+</tr>
+<tr>
+	<td> <code>console_foreground_color</code>, <code>console_background_color</code> </td>
+	<td> string </td>
+	<td> sets a terminal colour </td>
+</tr>
+<tr>
+	<td> <code>console_foreground_intensity</code> </td>
+	<td> string </td>
+	<td> <code>legacy</code>, <code>normal</code> or <code>bright</code> </td>
+</tr>
+<tr>
+	<td> <code>stdout</code> </td>
+	<td> string </td>
+	<td> writes the string to standard output at once </td>
+</tr>
+<tr>
+	<td> <code>dump</code> </td>
+	<td> string </td>
+	<td> writes the compiled command list to the file named by the string </td>
+</tr>
+<tr>
+	<td> <code>__assert_stack_size</code> </td>
+	<td> number </td>
+	<td> checks the interpreter&#8217;s stack depth; used by the test suite </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>poke</code> with a number instead of a string is the stream form and writes one byte
+to that stream. The terminal colour settings may not be changed after
+<code>clear screen</code> has started the terminal layer — the colours are chosen once.</p>
+
+<p><code>poke &quot;debug_internal&quot;, …</code> still exists but its two values were X11 debugging
+aids and do nothing on Haiku.</p>
+
+<h2 id="7.4runninganotherprogram">7.4 Running another program</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>system(command$)</code> </td>
+	<td> the command&#8217;s exit status </td>
+</tr>
+<tr>
+	<td> <code>system$(command$)</code> </td>
+	<td> the command&#8217;s standard output </td>
+</tr>
+</tbody>
+</table>
+
+<p>The command is handed to the shell, so redirection and pipes work. <code>system$</code>
+captures standard output but not standard error, and the output keeps its
+trailing newline, which is why programs usually wrap it in <code>chomp$</code>:</p>
+
+<pre><code>out$ = chomp$(system$(&quot;echo hello&quot;))
+if system(&quot;test -f config.yab&quot;) = 0 then print &quot;found it&quot;
+</code></pre>
+
+<p><code>system</code> is not <code>launch</code>; <code>launch</code> (§11.7) opens a file with its registered
+application and reports nothing.</p>
+
+<h2 id="7.5theclockandthemouse">7.5 The clock and the mouse</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Expression </th>
+	<th> Answers </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>date$</code> </td>
+	<td> the date, <code>w-mm-dd-yyyy-weekday-month</code> </td>
+</tr>
+<tr>
+	<td> <code>time$</code> </td>
+	<td> the time, <code>hh-mm-ss-secondsrunning</code> </td>
+</tr>
+<tr>
+	<td> <code>millisrunning</code> peek </td>
+	<td> milliseconds since the program started </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>date$</code> and <code>time$</code> may be written with or without parentheses. Both use the
+local time zone and the system&#8217;s weekday and month abbreviations; the fields
+are separated by hyphens and are not zero-padded beyond what <code>strftime</code> does.</p>
+
+<p><code>time$</code>&#8217;s last field is the number of seconds the program has been running,
+so two calls a second apart differ in that field even when the wall clock does
+not change.</p>
+
+<p><strong>Mouse events in the graphic window.</strong> A click arrives from <code>inkey$</code> as an
+encoded string. Four functions decode it:</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Answers </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>mousex(event$)</code> </td>
+	<td> x position of the click </td>
+</tr>
+<tr>
+	<td> <code>mousey(event$)</code> </td>
+	<td> y position </td>
+</tr>
+<tr>
+	<td> <code>mouseb(event$)</code> </td>
+	<td> which button </td>
+</tr>
+<tr>
+	<td> <code>mousemod(event$)</code> </td>
+	<td> modifier keys held </td>
+</tr>
+</tbody>
+</table>
+
+<p>Each may be called with no argument, which decodes the most recent <code>inkey$</code>
+result, or with a string, which decodes that string. They do not read the
+pointer themselves. Mouse state for yab views is a different mechanism —
+<code>mouse message$ view$</code> (§9.9).</p>
+
+<h2 id="7.6programarguments">7.6 Program arguments</h2>
+
+<p>The arguments after the file name are the program&#8217;s, not the interpreter&#8217;s:</p>
+
+<pre><code>renkubasic report.yab one two
+</code></pre>
+
+<pre><code>print peek(&quot;argument&quot;)          rem 2
+print peek$(&quot;argument&quot;)         rem one
+print peek$(&quot;argument&quot;)         rem two
+print peek$(&quot;argument&quot;)         rem empty
+</code></pre>
+
+<p><code>peek(&quot;argument&quot;)</code> gives how many are left; each <code>peek$(&quot;argument&quot;)</code> returns one
+and counts it as used. An argument that begins with <code>-</code> needs the <code>--</code>
+separator in front of it (§1).</p>
+
+<h2 id="7.7theforeignfunctioninterface">7.7 The foreign function interface</h2>
+
+<p>The FFI is compiled in only when the build enables it (<code>-DRENKU_ENABLE_FFI=ON</code>,
+§7 of <code>BUILDING.md</code>). In a build without it, calling these functions is a
+runtime error that says the feature is missing.</p>
+
+<pre><code>foreign_function_call(library$, return_type$, function$, [type$, value] …)
+foreign_function_call$(library$, return_type$, function$, [type$, value] …)
+</code></pre>
+
+<p>The first argument is the shared library to load, the second the type the
+function returns, the third the function&#8217;s C name; after that come type and
+value pairs, one per argument:</p>
+
+<pre><code>lib$ = &quot;libm.so.6&quot;
+print foreign_function_call(lib$, &quot;double&quot;, &quot;cos&quot;, &quot;double&quot;, 2)
+</code></pre>
+
+<p>Types name C types: <code>int</code>, <code>uint32</code>, <code>int32</code>, <code>double</code>, <code>float</code>, <code>short</code>,
+<code>string</code>, <code>buffer</code> and the other widths the FFI accepts.
+<code>foreign_function_size(&quot;int&quot;)</code> gives the size of a type in bytes, which is what
+you need to compute a structure offset.</p>
+
+<p>Between the last value and nothing, an option pair may be added:
+<code>&quot;options&quot;</code>, <code>&quot;copy_string_result&quot;</code> makes the interpreter copy a returned
+string, which is necessary when the C function returns a pointer into memory it
+does not own.</p>
+
+<p><strong>Buffers.</strong> A C structure is a block of memory; a <code>buffer</code> value is a handle to
+one, written as a printable string. The buffer functions fill and read it:</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function or statement </th>
+	<th> Does </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>foreign_buffer_alloc$(size)</code> </td>
+	<td> creates a buffer; -1 asks for a null pointer </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_free handle$</code> </td>
+	<td> frees it </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_set handle$, offset, type$, value</code> </td>
+	<td> stores one value </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_set handle$, offset, type$, string$</code> </td>
+	<td> stores a string </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_set_buffer handle$, offset, other$</code> </td>
+	<td> stores a buffer handle </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_get(handle$, offset, type$)</code> </td>
+	<td> reads a number </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_get$(handle$, offset, type$)</code> </td>
+	<td> reads a string </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_get_buffer$(handle$, offset)</code> </td>
+	<td> reads a buffer handle </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_size(handle$)</code> </td>
+	<td> the buffer&#8217;s size </td>
+</tr>
+<tr>
+	<td> <code>foreign_buffer_dump$(handle$)</code>, <code>foreign_buffer_dump$(handle$, n)</code> </td>
+	<td> the contents as hexadecimal text </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>foreign_function_call$</code> is the string-returning form; <code>foreign_function_size</code>
+reports a type&#8217;s size. Every name may be abbreviated by replacing
+<code>foreign_function</code> with <code>frnfn</code> and <code>foreign_buffer</code> with <code>frnbf</code>, so
+<code>frnbf_alloc$</code> and <code>foreign_buffer_alloc$</code> are the same function.</p>
+
+<p>Whether the last call worked is reported by
+<code>peek(&quot;last_foreign_function_call_okay&quot;)</code> and
+<code>peek$(&quot;last_foreign_function_call_error_text&quot;)</code>.</p>
+
+<p><strong>Compatibility.</strong> The FFI is yabasic 2.92.1&#8217;s, unchanged, and yab has none.
+On Haiku a library is named as the linker knows it (<code>libm.so</code>, not a <code>.dll</code>);
+there is no <code>msvcrt</code> and no <code>.dll</code> search path, so a Windows FFI example must
+be rewritten around Haiku&#8217;s libraries.</p>
+
+<h2 id="7.8fileattributes">7.8 File attributes</h2>
+
+<p>Haiku stores typed metadata beside a file. These commands read and write it:</p>
+
+<pre><code>attribute set &quot;string&quot;, &quot;RENKU:note&quot;, &quot;hello&quot;, file$
+attribute set &quot;int&quot;, &quot;RENKU:count&quot;, &quot;42&quot;, file$
+attribute set &quot;bool&quot;, &quot;RENKU:flag&quot;, &quot;true&quot;, file$
+attribute clear &quot;RENKU:note&quot;, file$
+x = attribute get(&quot;RENKU:count&quot;, file$)
+s$ = attribute get$(&quot;RENKU:note&quot;, file$)
+listing$ = attribute get$(&quot;&quot;, file$)
+</code></pre>
+
+<ul>
+<li>The type names are <code>string</code>, <code>int</code>, <code>double</code>, <code>bool</code> and <code>mime</code>; the value is
+always written as a string and converted according to the type.</li>
+<li><code>attribute get$</code> with an empty name lists the file&#8217;s attributes as
+<code>name | Type | …</code> lines without their values.</li>
+<li>A missing attribute is an error, not an empty string.</li>
+<li>The file must exist and be writable for <code>set</code> and <code>clear</code>.</li>
+</ul>
+
+<p><strong>Compatibility.</strong> These are yab commands; yabasic has no equivalent. On a file
+system that does not store attributes they fail, which is the honest outcome —
+RenkuOS uses Haiku&#8217;s BFS, where they work.</p>
+
+</body>
+</html>
+

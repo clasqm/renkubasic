@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+	<meta charset="utf-8"/>
+</head>
+<body>
+
+<h1 id="11.listsmenuspicturesandsound">11. Lists, menus, pictures and sound</h1>
+
+<p>The remaining yab commands: the list family, menus and dialogs, the bitmap and
+picture commands, the clipboard, localisation, launch, and sound. Everything
+here is yab 1.8.3&#8217;s, with the exceptions noted.</p>
+
+<h2 id="11.1listboxesanddropboxes">11.1 List boxes and drop boxes</h2>
+
+<pre><code>listbox x1, y1 to x2, y2, id$, bars, view$
+listbox add id$, item$
+listbox add id$, item$, position
+listbox remove id$, item$
+listbox remove id$, position
+listbox select id$, position
+listbox clear id$
+listbox sort id$
+n = listbox count id$
+p = listbox get id$
+s$ = listbox get$ id$, position
+</code></pre>
+
+<p><code>bars</code> is 1 for a vertical scroll bar, 2 for a horizontal one and 3 for both.
+Items are numbered from 1. <code>select</code> moves the selection; <code>get</code> returns the
+selected position (0 when nothing is selected) and <code>get$</code> returns an item&#8217;s
+text. <code>add</code> with a position inserts before that item.</p>
+
+<pre><code>listbox 10, 10 to 140, 160, &quot;list&quot;, 1, &quot;main&quot;
+listbox add &quot;list&quot;, &quot;alpha&quot;
+listbox add &quot;list&quot;, &quot;beta&quot;
+listbox add &quot;list&quot;, &quot;gamma&quot;
+print listbox count &quot;list&quot;          rem 3
+print listbox get$ &quot;list&quot;, 2        rem beta
+listbox select &quot;list&quot;, 3
+listbox sort &quot;list&quot;
+listbox remove &quot;list&quot;, 2
+</code></pre>
+
+<p>A drop box is the same list folded into a menu:</p>
+
+<pre><code>dropbox x1, y1 to x2, y2, id$, label$, view$
+dropbox add id$, item$
+dropbox select id$, position
+dropbox remove id$, position
+dropbox clear id$
+n = dropbox count id$
+p = dropbox get id$
+s$ = dropbox get$ id$, position
+</code></pre>
+
+<p>Its choice arrives as <code>window:item|</code> in <code>message$</code> — the window&#8217;s name, not the</p>
+
+<p>drop box&#8217;s. <strong>A drop box&#8217;s selection is 1-based here</strong>, as in every other list;
+yab&#8217;s own <code>DropBoxGetNum</code> was 0-based (§2.3), so a program that added one must
+stop doing so.</p>
+
+<h2 id="11.2treeboxes">11.2 Tree boxes</h2>
+
+<pre><code>treebox x1, y1 to x2, y2, id$, bars, view$
+treebox add id$, item$
+treebox add id$, parent$, item$, expanded
+treebox add id$, item$, position
+treebox remove id$, item$
+treebox remove id$, position
+treebox remove id$, parent$, item$
+treebox select id$, position
+treebox clear id$
+treebox expand id$, item$
+treebox collapse id$, item$
+treebox sort id$
+n = treebox count id$
+p = treebox get id$
+s$ = treebox get$ id$, position
+</code></pre>
+
+<p>A tree of items. <code>add</code> with a parent puts the item under it; <code>expanded</code> is 1 to
+show the children immediately. <code>sort</code> keeps every item under its parent (§2.3).
+Positions in the getters are the flattened list&#8217;s positions.</p>
+
+<pre><code>treebox 10, 10 to 220, 200, &quot;tree&quot;, 1, &quot;main&quot;
+treebox add &quot;tree&quot;, &quot;root&quot;
+treebox add &quot;tree&quot;, &quot;root&quot;, &quot;child one&quot;, true
+treebox add &quot;tree&quot;, &quot;root&quot;, &quot;child two&quot;, true
+treebox expand &quot;tree&quot;, &quot;root&quot;
+treebox collapse &quot;tree&quot;, &quot;root&quot;
+</code></pre>
+
+<h2 id="11.3columnboxes">11.3 Column boxes</h2>
+
+<pre><code>columnbox x1, y1 to x2, y2, id$, bars, options$, view$
+columnbox column id$, title$, position, maximum, minimum, width, align$
+columnbox add id$, column, position, height, text$
+columnbox remove id$, position
+columnbox remove column id$, position
+columnbox select id$, position
+columnbox clear id$
+columnbox colour id$, option$, r, g, b
+n = columnbox count id$
+n = columnbox count column id$, column
+p = columnbox get id$
+s$ = columnbox get$ id$, row, column
+</code></pre>
+
+<p>A list with several columns, as file browsers use. <code>column</code> declares a column:
+its title, its position, its maximum and minimum widths, its width and its
+alignment. <code>add</code> adds a cell at a row and a column; <code>remove column</code> removes a
+whole column. Only vertical scrolling is supported; a column wider than the box
+is clipped (§2.2).</p>
+
+<pre><code>columnbox 240, 10 to 360, 200, &quot;cols&quot;, 1, &quot;&quot;, &quot;main&quot;
+columnbox column &quot;cols&quot;, &quot;Name&quot;, 2, 90, 90, 90, &quot;align-center&quot;
+columnbox add &quot;cols&quot;, 2, 1, 20, &quot;first&quot;
+columnbox add &quot;cols&quot;, 2, 2, 20, &quot;second&quot;
+print columnbox get$ &quot;cols&quot;, 2, 1      rem first
+</code></pre>
+
+<h2 id="11.4calendarandcolourcontrol">11.4 Calendar and colour control</h2>
+
+<pre><code>calendar x, y, id$, format$, date$, view$
+calendar set id$, date$
+s$ = calendar get id$
+</code></pre>
+
+<p>A calendar field whose text is a date in the format string (<code>DDMMYYYY.</code> in the
+tests). <code>set</code> takes a date in the same format and <code>get</code> returns it.</p>
+
+<pre><code>colorcontrol x, y, id$, view$
+colorcontrol set id$, r, g, b
+v = colorcontrol get id$, &quot;red&quot;
+</code></pre>
+
+<p>A colour well. <code>set</code> chooses the colour and <code>get</code> reads one component back with
+<code>red</code>, <code>green</code> or <code>blue</code>.</p>
+
+<pre><code>calendar 10, 10, &quot;cal&quot;, &quot;DDMMYYYY.&quot;, &quot;01.01.1970&quot;, &quot;main&quot;
+calendar set &quot;cal&quot;, &quot;24.12.2026&quot;
+print calendar get &quot;cal&quot;
+
+colorcontrol 10, 160, &quot;colour&quot;, &quot;main&quot;
+colorcontrol set &quot;colour&quot;, 140, 140, 240
+print colorcontrol get &quot;colour&quot;, &quot;blue&quot;     rem 240
+</code></pre>
+
+<h2 id="11.5menus">11.5 Menus</h2>
+
+<pre><code>menu head$, item$, shortcut$, view$
+menu set head$, radio, view$
+menu set head$, item$, option$, view$
+submenu head$, item$, subitem$, shortcut$, view$
+submenu set head$, item$, radio, view$
+submenu set head$, item$, subitem$, option$, view$
+subsubmenu head$, item$, subitem$, subsubitem$, shortcut$, view$
+subsubmenu set head$, item$, subitem$, radio, view$
+subsubmenu set head$, item$, subitem$, subsubitem$, option$, view$
+</code></pre>
+
+<p><code>menu</code> adds an item to the menu named <code>head$</code>, creating the menu if needed. An
+item named <code>&quot;--&quot;</code> is a separator. <code>shortcut$</code> is a single character; an empty
+string means none.</p>
+
+<p><code>menu set</code> with a number marks the menu itself as a radio menu; with an option
+string it changes an item. The options are matched as substrings, tested in the
+order <code>disable</code>, <code>enable</code>, <code>mark</code>, <code>plain</code>, <code>remove</code>, and the last one found is
+the one applied, so pass a single word.</p>
+
+<pre><code>menu &quot;File&quot;, &quot;Open&quot;, &quot;O&quot;, &quot;main&quot;
+menu &quot;File&quot;, &quot;--&quot;, &quot;&quot;, &quot;main&quot;
+menu &quot;File&quot;, &quot;Quit&quot;, &quot;Q&quot;, &quot;main&quot;
+
+submenu &quot;File&quot;, &quot;Alerts&quot;, &quot;&quot;, &quot;&quot;, &quot;main&quot;
+subsubmenu &quot;File&quot;, &quot;Alerts&quot;, &quot;Types&quot;, &quot;Info&quot;, &quot;&quot;, &quot;main&quot;
+subsubmenu set &quot;File&quot;, &quot;Alerts&quot;, &quot;Types&quot;, &quot;Info&quot;, &quot;mark&quot;, &quot;main&quot;
+subsubmenu set &quot;File&quot;, &quot;Alerts&quot;, &quot;Types&quot;, &quot;Warning&quot;, &quot;disable&quot;, &quot;main&quot;
+</code></pre>
+
+<p>A menu choice arrives in <code>message$</code> as <code>window:head:item|</code>.</p>
+
+<h2 id="11.6dialogs">11.6 Dialogs</h2>
+
+<pre><code>alert text$, button$, icon$
+s$ = popupmenu x, y, items$, view$
+s$ = filepanel mode$, title$, directory$, default$
+</code></pre>
+
+<p><code>alert</code> shows a message with one button and waits for it. <code>icon$</code> selects the
+symbol: <code>info</code>, <code>idea</code>, <code>warning</code>, <code>stop</code>, or anything else for none. There is
+only the statement; yab&#8217;s five-argument <code>alert</code> <em>function</em>, which returned the
+chosen button, is not available (§2.1).</p>
+
+<p><code>popupmenu</code> opens a menu at a point and returns the chosen label, or <code>&quot;&quot;</code> when
+it is dismissed. Items are separated by <code>|</code>, and <code>--</code> is a separator.</p>
+
+<p><code>filepanel</code> opens Haiku&#8217;s file panel and returns the chosen path, or <code>&quot;&quot;</code> when
+it is cancelled. The mode is matched as a substring: <code>load-file</code>,
+<code>load-directory</code>, <code>load-file-and-directory</code> or <code>save-file</code>. The fourth argument
+is the suggested file name, empty when loading; yab 1.8 itself requires it, so
+a current program already passes it (§2.1, migration step 8).</p>
+
+<pre><code>alert &quot;The file is missing.&quot;, &quot;OK&quot;, &quot;warning&quot;
+choice$ = popupmenu 10, 10, &quot;one|two|--|three&quot;, &quot;main&quot;
+path$ = filepanel &quot;load-file&quot;, &quot;Open a program&quot;, &quot;.&quot;, &quot;&quot;
+</code></pre>
+
+<h2 id="11.7launchclipboardandlocalisation">11.7 Launch, clipboard and localisation</h2>
+
+<pre><code>launch path$
+clipboard copy text$
+s$ = clipboard paste$
+localize
+localize mime$
+localize stop
+s$ = translate$(identifier$)
+s$ = menu translate$(identifier$)
+</code></pre>
+
+<p><code>launch</code> hands a path to its registered application. It reports nothing, as in
+yab, so a program cannot tell whether anything opened.</p>
+
+<p><code>clipboard copy</code> and <code>clipboard paste$</code> use the system clipboard; <code>copy</code>
+replaces its contents and <code>paste$</code> returns them.</p>
+
+<p><code>localize</code> turns catalog translation on for widget labels, <code>localize mime$</code>
+loads a particular catalog, and <code>localize stop</code> turns it off. <strong>No catalog is
+shipped with RenkuBASIC</strong>, so labels keep the text the program wrote;
+<code>translate$()</code> and <code>menu translate$()</code> still look one up, and return their
+argument when the catalog has no entry (§2.2).</p>
+
+<pre><code>clipboard copy &quot;RenkuBASIC&quot;
+print clipboard paste$          rem RenkuBASIC
+</code></pre>
+
+<h2 id="11.8bitmaps">11.8 Bitmaps</h2>
+
+<pre><code>bitmap width, height, id$
+bitmap get id$, option$, argument$
+bitmap get size, id$, path$
+bitmap get x1, y1 to x2, y2, id$, source$
+bitmap remove id$
+</code></pre>
+
+<p><code>bitmap</code> creates an empty bitmap of the given size. <code>bitmap get</code> fills one from
+a source:</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Form </th>
+	<th> Source </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>bitmap get id, &quot;path&quot;, file$</code> </td>
+	<td> the file&#8217;s tracker icon (32 by 32) </td>
+</tr>
+<tr>
+	<td> <code>bitmap get id, &quot;mime16&quot;, mime$</code> </td>
+	<td> the MIME type&#8217;s 16-pixel icon </td>
+</tr>
+<tr>
+	<td> <code>bitmap get id, &quot;mime32&quot;, mime$</code> </td>
+	<td> the MIME type&#8217;s 32-pixel icon </td>
+</tr>
+<tr>
+	<td> <code>bitmap get size, id, file$</code> </td>
+	<td> the file&#8217;s icon at 16 or 32 pixels (<code>size</code> is either) </td>
+</tr>
+<tr>
+	<td> <code>bitmap get x1, y1 to x2, y2, id, source$</code> </td>
+	<td> a rectangle of another bitmap or a view </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>source$</code> is the name of a bitmap or a view. <code>bitmap remove</code> deletes it.</p>
+
+<p>A bitmap is a drawing target for <code>draw image</code> (§9.6) and is drawn with
+<code>draw bitmap</code> (§9.6). It is not a widget and has no message.</p>
+
+<pre><code>bitmap 200, 150, &quot;buffer&quot;
+ok = draw image 0, 0, &quot;picture.png&quot;, &quot;buffer&quot;
+draw bitmap 0, 0, &quot;buffer&quot;, &quot;alpha&quot;, &quot;board&quot;
+bitmap remove &quot;buffer&quot;
+</code></pre>
+
+<h2 id="11.9sound">11.9 Sound</h2>
+
+<pre><code>r = sound play file$, loop
+sound stop n
+sound wait n
+r = mediasound play file$
+mediasound stop n
+v = loudness get
+loudness set v
+</code></pre>
+
+<p><code>sound play</code> starts a file through the game kit and returns 1 when it started.
+<code>sound wait</code> pauses a playing sound and resumes a paused one. <code>sound stop</code>
+stops it.</p>
+
+<p><code>mediasound play</code> decodes the same file through the media kit and returns 1
+when it started; <code>mediasound stop</code> stops it.</p>
+
+<p><code>loudness get</code> reads the mixer&#8217;s master gain and <code>loudness set</code> changes it.</p>
+
+<p>The argument to the stop and wait forms is yab&#8217;s sound number. This build plays
+one sound at a time and does not use the number, but it is part of the syntax
+and must be given — 0 is the usual value.</p>
+
+<pre><code>r = sound play &quot;intro.wav&quot;, 0
+sleep 1
+sound wait 0
+sound wait 0
+sound stop 0
+</code></pre>
+
+<p><strong>Compatibility.</strong> yab has a sound device of its own. Here sound goes through
+the Haiku game and media kits: one sound at a time, no mixing, no seeking and
+no way to ask how long a sound is (§2.2). The commands and their argument
+shapes are yab&#8217;s, so a program runs; only the capabilities behind them differ.</p>
+
+</body>
+</html>
+

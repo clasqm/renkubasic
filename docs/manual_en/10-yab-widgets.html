@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+	<meta charset="utf-8"/>
+</head>
+<body>
+
+<h1 id="10.yabwidgetsandcontainers">10. yab widgets and containers</h1>
+
+<p>A widget is created inside a view or a window, has an identifier, and sends a
+message to <code>message$</code> when the user operates it (§9.8). Every creation command
+follows the same pattern:</p>
+
+<pre><code>widget x1, y1 to x2, y2, id$, …, view$
+widget x, y, id$, …, view$
+</code></pre>
+
+<p>The last argument is always the name of the view or window the widget goes
+into. Getting a widget&#8217;s name wrong in a later command is a runtime error that
+names it.</p>
+
+<h2 id="10.1buttonscheckboxesandradiobuttons">10.1 Buttons, checkboxes and radio buttons</h2>
+
+<pre><code>button x1, y1 to x2, y2, id$, label$, view$
+checkbox x, y, id$, label$, checked, view$
+checkbox set id$, checked
+radiobutton x, y, id$, label$, checked, view$
+radiobutton set id$, checked
+</code></pre>
+
+<p><code>checked</code> is a number: 0 or 1. <code>checkbox set</code> and <code>radiobutton set</code> change the
+state from the program. A checkbox sends <code>id:ON|</code> or <code>id:OFF|</code>; a button sends <code>id|</code>.</p>
+
+<pre><code>button 10, 10 to 120, 34, &quot;ok&quot;, &quot;Press me&quot;, &quot;main&quot;
+checkbox 10, 50, &quot;opt&quot;, &quot;A checkbox&quot;, true, &quot;main&quot;
+radiobutton 10, 80, &quot;one&quot;, &quot;Choice one&quot;, true, &quot;main&quot;
+radiobutton 10, 105, &quot;two&quot;, &quot;Choice two&quot;, false, &quot;main&quot;
+</code></pre>
+
+<p>Radio buttons do not form groups by themselves: the program decides which of a
+set are on, and <code>radiobutton set</code> turns one on without turning the others off.
+Use <code>checkbox set</code>/<code>radiobutton set</code> for that bookkeeping.</p>
+
+<h2 id="10.2labelsandlinks">10.2 Labels and links</h2>
+
+<pre><code>text x, y, id$, label$, view$
+text set id$, alignment$
+texturl x, y, id$, label$, url$, view$
+</code></pre>
+
+<p><code>text</code> is a plain label. <code>text set</code> changes its alignment; the string is matched
+for <code>center</code> or <code>right</code>, anything else is left-aligned.</p>
+
+<p><code>texturl</code> shows a label in link colour. <strong>The URL is only a tool tip</strong>: there is
+no URL handler (§2.2), so clicking it does nothing.</p>
+
+<h2 id="10.3textcontrolsandtextedits">10.3 Text controls and text edits</h2>
+
+<pre><code>textcontrol x1, y1 to x2, y2, id$, label$, value$, view$
+textcontrol set id$, value$
+textcontrol set id$, masked
+textcontrol clear id$
+s$ = textcontrol get id$
+s$ = textcontrol get$ id$
+</code></pre>
+
+<p>A one-line field with a label in front of it. <code>set</code> with a string changes the
+text; <code>set</code> with a number turns masked input on (1) or off (0). <code>clear</code> empties
+it. <code>get</code> and <code>get$</code> are the same function — this is one of the additions beyond
+yab, which could only write these controls (§2.5).</p>
+
+<pre><code>textcontrol 10, 60 to 300, 84, &quot;name&quot;, &quot;Name:&quot;, &quot;&quot;, &quot;main&quot;
+textcontrol set &quot;name&quot;, &quot;RenkuBASIC&quot;
+print textcontrol get &quot;name&quot;
+textedit x1, y1 to x2, y2, id$, scrollbar, view$
+textedit add id$, text$
+textedit set id$, text$
+textedit clear id$
+textedit colour id$, property$, r, g, b
+s$ = textedit get id$
+</code></pre>
+
+<p>A multi-line editor. The <code>scrollbar</code> number is accepted for compatibility; this
+control wraps its text and has no scrollbars yet (§2.2). <code>add</code> appends its text
+at the end and adds no line break of its own, so put one in the string if you
+want a new line; <code>set</code> replaces the whole text, <code>get</code> (or <code>get$</code>) reads it back.
+The colours are <code>bgcolor</code>, <code>highcolor</code> and <code>lowcolor</code>.</p>
+
+<pre><code>textedit 10, 130 to 300, 230, &quot;log&quot;, 4, &quot;main&quot;
+textedit add &quot;log&quot;, &quot;first line&quot;
+textedit add &quot;log&quot;, chr$(10) + &quot;second line&quot;
+textedit set &quot;log&quot;, &quot;replaced&quot;
+</code></pre>
+
+<h2 id="10.4sliders">10.4 Sliders</h2>
+
+<pre><code>slider x1, y1 to x2, y2, id$, label$, minimum, maximum, view$
+slider x1, y1 to x2, y2, id$, label$, minimum, maximum, options$, view$
+slider set id$, value
+slider set id$, location$, count
+slider label id$, minimum$, maximum$
+slider colour id$, property$, r, g, b
+</code></pre>
+
+<p>The slider&#8217;s values are whole numbers between <code>minimum</code> and <code>maximum</code>. The
+optional <code>options$</code> may contain <code>vertical</code> (a vertical slider) and/or <code>triangle</code>
+(a triangular thumb).</p>
+
+<ul>
+<li><code>slider set id$, value</code> moves the thumb.</li>
+<li><code>slider set id$, location$, count</code> draws <code>count</code> hash marks at <code>left</code>, <code>right</code>
+, <code>top</code>, <code>bottom</code>, <code>none</code> or <code>both</code> (the default).</li>
+<li><code>slider label</code> names the two ends.</li>
+<li><code>slider colour</code> sets <code>fillcolor</code> (the filled part) or any other name, which
+sets the bar colour.</li>
+</ul>
+
+<pre><code>slider 20, 20 to 350, 50, &quot;level&quot;, &quot;a slider&quot;, 1, 10, &quot;main&quot;
+slider set &quot;level&quot;, 5
+slider label &quot;level&quot;, &quot;low&quot;, &quot;high&quot;
+slider colour &quot;level&quot;, &quot;fillcolor&quot;, 140, 140, 240
+</code></pre>
+
+<h2 id="10.5scrollbars">10.5 Scrollbars</h2>
+
+<pre><code>scrollbar id$, bars, view$
+scrollbar set id$, property$, value
+scrollbar set id$, property$, value, other
+</code></pre>
+
+<p>Attaches a scroll bar to the <em>edge of a view</em>: <code>bars</code> is 1 for vertical, 2 for
+horizontal and 3 for both. The bar is not a general-purpose control; it exists
+so a view can show that its contents are larger than what fits.</p>
+
+<p>The properties are <code>value</code>, <code>proportion</code>, <code>horizontal-range</code> and <code>vertical-range</code>
+; the range forms take two numbers:</p>
+
+<pre><code>scrollbar &quot;scroll&quot;, 3, &quot;board&quot;
+scrollbar set &quot;scroll&quot;, &quot;horizontal-range&quot;, 0, 100
+scrollbar set &quot;scroll&quot;, &quot;vertical-range&quot;, 0, 50
+scrollbar set &quot;scroll&quot;, &quot;proportion&quot;, 0.5
+</code></pre>
+
+<h2 id="10.6statusbarsandspincontrols">10.6 Status bars and spin controls</h2>
+
+<pre><code>statusbar x1, y1 to x2, y2, id$, label$, trailing$, view$
+statusbar set id$, label$, trailing$, percent
+spincontrol x, y, id$, label$, minimum, maximum, step, view$
+spincontrol set id$, value
+</code></pre>
+
+<p>A status bar shows a label, a percentage bar and trailing text; <code>percent</code> is 0
+to 100.</p>
+
+<p>A spin control is a text field with <code>\+</code> and <code>\-</code> buttons, since Haiku has no
+spinner widget (§2.2). The value stays between <code>minimum</code> and <code>maximum</code> and moves
+by <code>step</code>.</p>
+
+<pre><code>statusbar 20, 270 to 340, 294, &quot;status&quot;, &quot;start&quot;, &quot;finished&quot;, &quot;main&quot;
+statusbar set &quot;status&quot;, &quot;loading&quot;, &quot;of 100&quot;, 66
+
+spincontrol 360, 20, &quot;spin&quot;, &quot;spin&quot;, 0, 100, 1, &quot;main&quot;
+spincontrol set &quot;spin&quot;, 42
+</code></pre>
+
+<h2 id="10.7changingawidgetstextstateandcolours">10.7 Changing a widget&#8217;s text, state and colours</h2>
+
+<pre><code>option set id$, &quot;label&quot;, value$
+option set id$, &quot;text&quot;, value$
+option set id$, &quot;tooltip&quot;, value$
+option set id$, &quot;enabled&quot;, number
+option set id$, &quot;value&quot;, number
+option colour id$, property$, r, g, b
+tooltip id$, text$
+</code></pre>
+
+<p><code>option set</code> is the general setter. <code>label</code> and <code>text</code> are the same thing; <code>enabled</code> with 0 disables the widget and with anything else enables it; <code>value</code>
+sets a control that has one. The property names the tests use are these, and an
+unknown name is a runtime error.</p>
+
+<p><code>option colour</code> sets <code>bgcolor</code> (or <code>background</code>), <code>highcolor</code> or <code>lowcolor</code> on a
+widget that accepts colours.</p>
+
+<p><code>tooltip id$, text$</code> is the short form for a tool tip on any widget.</p>
+
+<pre><code>option set &quot;ok&quot;, &quot;label&quot;, &quot;Pressed already&quot;
+option set &quot;two&quot;, &quot;enabled&quot;, false
+option colour &quot;log&quot;, &quot;bgcolor&quot;, 250, 250, 230
+tooltip &quot;ok&quot;, &quot;a button&quot;
+</code></pre>
+
+<h2 id="10.8boxtabsplitandstackviews">10.8 Box, tab, split and stack views</h2>
+
+<p>These are views that hold other views.</p>
+
+<pre><code>boxview x1, y1 to x2, y2, id$, label$, line_type, view$
+boxview set id$, option$, value$
+</code></pre>
+
+<p>A titled frame. The <code>line_type</code> number selects the frame style: 0 is no border,
+1 a plain border, and anything else Haiku&#8217;s fancy border. <code>boxview set</code> knows <code>label</code> and <code>line</code> (0 for no border, 1 for plain, anything else for fancy).</p>
+
+<pre><code>tabview x1, y1 to x2, y2, id$, side$, view$
+tabview add id$, label$
+tabview set id$, index
+tabview remove id$, index
+n = tabview get id$
+</code></pre>
+
+<p>A tabbed view. <code>side$</code> is where the tabs sit (<code>top</code>, <code>bottom</code>, <code>left</code>, <code>right</code>).
+Pages are numbered from 1; <code>get</code> returns the selected page.</p>
+
+<pre><code>splitview x1, y1 to x2, y2, id$, vertical, style, view$
+splitview set id$, &quot;divider&quot;, position
+splitview set id$, &quot;minimumsizes&quot;, first, second
+n = splitview get id$, &quot;divider&quot;
+</code></pre>
+
+<p>Two panes with a bar between them. <code>vertical</code> is 1 for a vertical bar
+(side-by-side panes) and 0 for a horizontal one. <code>divider</code> moves the bar; <code>minimumsizes</code> sets the smallest size each pane may take and clamps the bar to
+that. <code>splitview get</code> with <code>&quot;divider&quot;</code> answers the bar&#8217;s position.</p>
+
+<pre><code>stackview x1, y1 to x2, y2, id$, pages, view$
+stackview set id$, index
+n = stackview get id$
+</code></pre>
+
+<p>Several pages shown one at a time, numbered from 1.</p>
+
+<pre><code>boxview 280, 10 to 440, 120, &quot;box&quot;, &quot;a box&quot;, 2, &quot;main&quot;
+tabview 10, 10 to 260, 200, &quot;tabs&quot;, &quot;top&quot;, &quot;main&quot;
+splitview 10, 220 to 260, 300, &quot;split&quot;, true, false, &quot;main&quot;
+stackview 280, 140 to 440, 220, &quot;stack&quot;, 2, &quot;main&quot;
+</code></pre>
+
+<h3 id="namingthechildviews">Naming the child views</h3>
+
+<p>Each split or stack pane is a view of its own and is named after its container.
+A tab page is not addressable (see below).</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th>Container  </th>
+	<th>Children           </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td><code>splitview &quot;split&quot;</code></td>
+	<td><code>split1</code> (left or top) and <code>split2</code> (right or bottom)</td>
+</tr>
+<tr>
+	<td><code>stackview &quot;stack&quot;</code></td>
+	<td><code>stack1</code> … <code>stackN</code>        </td>
+</tr>
+</tbody>
+</table>
+
+<p>The child views can be drawn into like any other view, which is how a program
+gives each pane its own background:</p>
+
+<pre><code>splitview 10, 220 to 260, 300, &quot;split&quot;, true, false, &quot;main&quot;
+draw set &quot;bgcolor&quot;, 220, 220, 240, &quot;split1&quot;
+draw set &quot;bgcolor&quot;, 240, 220, 220, &quot;split2&quot;
+draw flush &quot;split1&quot;
+</code></pre>
+
+<p>A tab page exists only after <code>tabview add</code>, but it is managed by the tab view
+and is not an addressable view here: there is no <code>tabs1</code> to draw into. Only <code>splitview</code> and <code>stackview</code> create child views of their own.</p>
+
+<h2 id="10.9whatwidgetscanbereadback">10.9 What widgets can be read back</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th>Expression        </th>
+	<th>Answers     </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td><code>textcontrol get id$</code>, <code>textcontrol get$ id$</code></td>
+	<td>the field&#8217;s text   </td>
+</tr>
+<tr>
+	<td><code>textedit get id$</code>, <code>textedit get$ id$</code> </td>
+	<td>the editor&#8217;s text   </td>
+</tr>
+<tr>
+	<td><code>tabview get id$</code>      </td>
+	<td>the selected page, 1-based</td>
+</tr>
+<tr>
+	<td><code>stackview get id$</code>      </td>
+	<td>the shown page, 1-based </td>
+</tr>
+<tr>
+	<td><code>splitview get id$, &quot;divider&quot;</code>   </td>
+	<td>the bar&#8217;s position  </td>
+</tr>
+</tbody>
+</table>
+
+<p>Everything else is set from the program and reports through <code>message$</code> when the
+user changes it. That asymmetry is yab&#8217;s; the two text getters are the
+RenkuBASIC additions (§2.5).</p>
+
+<h2 id="10.10widgetsthatareaddedtonotcreatedwithasize">10.10 Widgets that are added to, not created with a size</h2>
+
+<p>The list, tree, column and drop boxes and the calendar take items after
+creation. They are covered with the rest of the list family in
+<a href="11-lists-menus-media.md">chapter 11</a>, together with menus, bitmaps, pictures
+and sound.</p>
+
+<h1 id="examples">Examples</h1>
+
+<h2 id="buttonworld.yab">ButtonWorld.yab</h2>
+
+<figure>
+<img src="../manual_images/10-0.png" alt="buttonworld" />
+<figcaption>buttonworld</figcaption>
+</figure>
+
+<pre><code>#! renkubasic
+window open 400,400 to 550,500, &quot;MainView1&quot;, &quot;ButtonWorld1&quot;
+</code></pre>
+
+<p>window open 600,400 to 750,500, &#8220;MainView2&#8221;, &#8220;ButtonWorld2&#8221;</p>
+
+<p>view 0,0 to 150,100, &#8220;testmytheory&#8221;,&#8220;MainView1&#8221;</p>
+
+<p>REM Note that you can paint widgets directly onto the window</p>
+
+<p>REM If you don&#8217;t mind a solid black background, but</p>
+
+<p>REM to get a nice grey background, just construct a view</p>
+
+<p>REM even if you don&#8217;t use it.</p>
+
+<p>mainview1 = true</p>
+
+<p>layout &#8220;left, right&#8221;, &#8220;MainView1&#8221;</p>
+
+<pre><code>button 30,10 to 120,30, &quot;EmptyAlert_&quot;, &quot;Empty Alert&quot;, &quot;MainView1&quot;
+layout &quot;bottom, right&quot;, &quot;MainView1&quot;
+button 30,40 to 120,60, &quot;InfoAlert_&quot;, &quot;Info Alert&quot;, &quot;MainView1&quot;
+button 30,70 to 120,90, &quot;IdeaAlert_&quot;, &quot;Idea Alert&quot;, &quot;MainView1&quot;
+button 30,10 to 120,30, &quot;WarningAlert_&quot;, &quot;Warning Alert&quot;, &quot;MainView2&quot;
+button 30,40 to 120,60, &quot;StopAlert_&quot;, &quot;Stop Alert&quot;, &quot;MainView2&quot;
+button 30,70 to 120,90, &quot;Quit_&quot;, &quot;Quit&quot;, &quot;MainView2&quot;
+inloop = true
+while(inloop)
+    msg$ = message$
+    switch msg$
+        case &quot;EmptyAlert_|&quot;:
+            alert &quot;This is an empty alert!&quot;, &quot;Dooh&quot;, &quot;none&quot;
+            break
+        case &quot;InfoAlert_|&quot;
+            alert &quot;This is an info alert!&quot;, &quot;Dooh&quot;, &quot;info&quot;
+            break
+        case &quot;IdeaAlert_|&quot;	
+            alert &quot;This is an idea alert!&quot;, &quot;Dooh&quot;, &quot;idea&quot;
+            break
+        case &quot;WarningAlert_|&quot;
+            alert &quot;This is a warning alert!&quot;, &quot;Dooh&quot;, &quot;warning&quot;
+            break
+        case &quot;StopAlert_|&quot;
+            alert &quot;This is a stop alert!&quot;, &quot;Dooh&quot;, &quot;stop&quot;
+            break
+        case &quot;Quit_|&quot;
+            inloop = false
+            if (mainview1) window close &quot;MainView1&quot;
+            window close &quot;MainView2&quot;
+            break
+        case &quot;MainView1:_QuitRequested|&quot;
+            window close &quot;MainView1&quot;
+            mainview1 = false
+            break
+        case &quot;MainView2:_QuitRequested|&quot;
+            window close &quot;MainView2&quot;
+            break
+    end switch
+    if(window count&lt;1) inloop = false
+wend
+</code></pre>
+
+</body>
+</html>
+

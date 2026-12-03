@@ -1,0 +1,138 @@
+.TH RENKUBASIC 1 "2 December 2026" "RenkuBASIC 0.1.0" "User Commands"
+.SH NAME
+renkubasic \- BASIC interpreter for Haiku and RenkuOS, with yab's GUI commands
+.SH SYNOPSIS
+.B renkubasic [ options ] [ file [ arguments ] ]
+.SH DESCRIPTION
+.B renkubasic
+runs a BASIC program.  Its language is yabasic 2.92.1 by Marc-Oliver Ihm; on
+top of that it carries yab 1.8.3's window, view, widget and drawing commands,
+with yab's spelling, so a yab program runs without source changes except where
+the manual says otherwise.
+.PP
+With a
+.I file
+the program is read from that file and any following words are handed to the
+program, to be read with
+.BR peek ("argument")
+and
+.BR peek$ ("argument").
+With no file the program is typed in; the input ends at an empty line and the
+program then runs.
+.PP
+The complete manual, including every command and the differences from yabasic
+and yab, is installed with the documentation under
+.IR docs/manual/ .
+.SH OPTIONS
+.TP
+.B \-\-help ", " \-?
+Print a usage summary and stop.
+.TP
+.B \-\-version
+Print the version banner and stop.
+.TP
+.BI \-i " level" ", \-\-infolevel " level
+Set the message level:
+.IR d " or " debug ", " n " or " note ", " w " or " warning ", "
+.IR e " or " error ", " f " or " fatal ", " b " or " bison
+for the parser trace.  The level is matched by prefix.
+.TP
+.BI \-e " commands" ", \-\-execute " commands
+Run the commands given on the command line instead of a file.
+.TP
+.B \-\-yab\-os\-names
+Make
+.B peek$("os")
+answer the yab spelling ("Haiku" or "RenkuOS") for the whole run.
+.TP
+.BI \-\-font " spec"
+Font for the graphic window: Family, Family, Style, Family, Size or
+Family, Style, Size.  An unknown family keeps the previous family and still
+applies the size.
+.TP
+.BI \-\-docu " name"
+Print the documentation embedded in a program with
+.B doc
+lines, instead of running it.
+.TP
+.B \-\-check
+Report possible compatibility problems while the program is loaded.
+.TP
+.BI \-\-librarypath " path"
+Where to look for imported libraries, after the current directory.  The
+default is the user's non-packaged library directory,
+.IR ~/config/non\-packaged/lib .
+.TP
+.B \-\-
+End of options; every later word is a program argument.
+.TP
+.BI "\-\-geometry " x+y
+Accepted and ignored: the window opens where app_server puts it.
+.TP
+.BI "\-fg, \-\-foreground " colour
+Accepted and ignored; set the colour from the program instead.
+.TP
+.BI "\-bg, \-\-background " colour
+Accepted and ignored.
+.TP
+.B \-bind ", " \-\-bind
+Removed.  Fails with an explanation; a program is a text file you run.
+.TP
+.B \-\-display
+Removed with the X11 backend.  Fails with an explanation.
+.SH GRAPHICS
+There are two kinds of window, and they are separate.
+.B open window width, height
+opens yabasic's graphic window, which is drawn with
+.BR line ", " circle ", " rectangle ", " text
+and the rest, and which
+.B open printer
+records.
+.B window open
+.IR x1 , y1 " to " x2 , y2 ", " id , " " title
+opens a yab window, whose named views are drawn with the
+.B draw
+commands and made visible with
+.B draw flush
+and whose widgets send their events to
+.BR message$ .
+.PP
+A graphical program needs a running app_server.  Without one, opening a window
+fails with a message rather than hanging.
+.SH ENVIRONMENT
+.TP
+.B RK_OS
+Overrides the answer of
+.BR peek$("os") .
+It exists for the test suites; a normal program should not set it.
+.SH FILES
+Libraries are looked for in the current directory and then in the path given
+by
+.BR \-\-librarypath .
+Nothing is read from
+.I /usr
+or
+.IR /etc ;
+RenkuBASIC has no configuration file and writes no files of its own.
+.SH "EXIT STATUS"
+0 when the program ends normally or by
+.BR exit " n"
+with n = 0;
+.I n
+for
+.BR "exit n" ;
+1 for
+.B error
+and for an uncaught error, after the message has been printed to standard
+error.
+.SH "SEE ALSO"
+The manual in
+.IR docs/manual/ ,
+.BR yabasic (1)
+for the language this one rebased.
+.SH BUGS
+A window's close box is ignored; close windows with
+.B window close
+or a Done button.  The scroll bar attaches to a view's edge rather than
+scrolling its contents, and a text edit wraps without scroll bars.  These are
+yab's behaviours or recorded gaps, not differences to report.

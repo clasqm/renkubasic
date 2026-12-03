@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+	<meta charset="utf-8"/>
+</head>
+<body>
+
+<h1 id="4.strings">4. Strings</h1>
+
+<p>A string is a sequence of bytes, with no length limit below the available
+memory. There is no separate character type: <code>len()</code> counts bytes, and the
+functions here work on bytes, so a UTF-8 text is measured in bytes rather than
+in characters.</p>
+
+<p>The string functions are yabasic 2.92.1&#8217;s. Strings behave as they do there and
+in yab 1.8.3; the only difference noted below is <code>chomp$</code>, where the reference
+implementation and yabasic&#8217;s own prose disagree and this interpreter follows
+the implementation.</p>
+
+<h2 id="4.1literalsandescapes">4.1 Literals and escapes</h2>
+
+<p>A string literal is in double quotes:</p>
+
+<pre><code>print &quot;hello&quot;
+print &quot;a&quot;&quot;b&quot;       rem wrong: an inner quote must be escaped
+print &quot;a\&quot;b&quot;       rem right: one string containing a quote
+</code></pre>
+
+<p>Inside a literal, a backslash starts an escape:</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Escape </th>
+	<th> Means </th>
+	<th> Escape </th>
+	<th> Means </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>\n</code> </td>
+	<td> newline </td>
+	<td> <code>\a</code> </td>
+	<td> bell </td>
+</tr>
+<tr>
+	<td> <code>\t</code> </td>
+	<td> tab </td>
+	<td> <code>\\</code> </td>
+	<td> backslash </td>
+</tr>
+<tr>
+	<td> <code>\v</code> </td>
+	<td> vertical tab </td>
+	<td> <code>\&quot;</code> </td>
+	<td> double quote </td>
+</tr>
+<tr>
+	<td> <code>\b</code> </td>
+	<td> backspace </td>
+	<td> <code>\'</code> </td>
+	<td> single quote </td>
+</tr>
+<tr>
+	<td> <code>\r</code> </td>
+	<td> carriage return </td>
+	<td> <code>\?</code> </td>
+	<td> question mark </td>
+</tr>
+<tr>
+	<td> <code>\f</code> </td>
+	<td> form feed </td>
+	<td> <code>\xHH</code> </td>
+	<td> the byte with hexadecimal value HH </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>\x</code> takes one or two hexadecimal digits, either case. An unknown escape is
+not an error: the backslash is kept and the character after it is copied, so
+<code>\q</code> is the two characters <code>\q</code>.</p>
+
+<p>There are no single-quoted string literals; an apostrophe at the start of a
+line begins a comment instead (§3.1).</p>
+
+<p>Two strings are joined with <code>+</code>:</p>
+
+<pre><code>print &quot;foo&quot; + &quot;bar&quot;        rem foobar
+a$ = &quot;one&quot;
+a$ = a$ + &quot; two&quot;
+</code></pre>
+
+<p>Concatenation is only for strings; <code>&quot;a&quot; + 1</code> is a syntax error, and the number
+must be converted with <code>str$</code> first.</p>
+
+<p>Strings compare with the same operators as numbers (<code>=</code>, <code>==</code>, <code>&lt;&gt;</code>, <code>!=</code>,
+<code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>), lexicographically and case-sensitively. Both sides of a
+comparison must be strings.</p>
+
+<h2 id="4.2lengthandcharacters">4.2 Length and characters</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>len(s$)</code> </td>
+	<td> the length in bytes </td>
+</tr>
+<tr>
+	<td> <code>asc(s$)</code> </td>
+	<td> the byte value of the first character, or 0 for an empty string </td>
+</tr>
+<tr>
+	<td> <code>chr$(n)</code> </td>
+	<td> the one-character string with byte value <code>n</code>; <code>n</code> must be 0 to 255 </td>
+</tr>
+</tbody>
+</table>
+
+<pre><code>print len(&quot;foo&quot;)            rem 3
+print len(&quot;&quot;)               rem 0
+print asc(&quot;A&quot;)              rem 65
+print chr$(65)              rem A
+</code></pre>
+
+<p><code>chr$</code> with a value outside 0 to 255 is a runtime error rather than a wrapped
+byte.</p>
+
+<h2 id="4.3substrings">4.3 Substrings</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>left$(s$, n)</code> </td>
+	<td> the first <code>n</code> characters </td>
+</tr>
+<tr>
+	<td> <code>right$(s$, n)</code> </td>
+	<td> the last <code>n</code> characters </td>
+</tr>
+<tr>
+	<td> <code>mid$(s$, start)</code> </td>
+	<td> everything from <code>start</code> to the end </td>
+</tr>
+<tr>
+	<td> <code>mid$(s$, start, length)</code> </td>
+	<td> <code>length</code> characters from <code>start</code> </td>
+</tr>
+</tbody>
+</table>
+
+<p>Positions count from 1. A length longer than the rest of the string returns
+what is there; a length of 0 returns the empty string.</p>
+
+<pre><code>print left$(&quot;abc&quot;, 2)        rem ab
+print right$(&quot;abc&quot;, 2)       rem bc
+print mid$(&quot;abcdef&quot;, 3)      rem cdef
+print mid$(&quot;abc&quot;, 2, 1)      rem b
+print left$(&quot;abc&quot;, 10)       rem abc
+print left$(&quot;abc&quot;, 0)        rem empty
+</code></pre>
+
+<h3 id="changingastringinplace">Changing a string in place</h3>
+
+<p><code>left$</code>, <code>right$</code> and <code>mid$</code> may stand on the left of an assignment. The
+characters they name are replaced by the new string, and the result keeps the
+original length (or grows, when the replacement is written past the end with
+<code>mid$</code> without a length):</p>
+
+<pre><code>s$ = &quot;abcdef&quot;
+left$(s$, 2) = &quot;XY&quot;          rem XYcdef
+right$(s$, 2) = &quot;12&quot;         rem XYcd12
+mid$(s$, 2, 3) = &quot;___&quot;       rem X___12
+</code></pre>
+
+<p>The first argument must be a plain string variable (or an array element), not
+an arbitrary expression, because the assignment has to write back into it.</p>
+
+<h2 id="4.4trimmingandcase">4.4 Trimming and case</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>upper$(s$)</code> </td>
+	<td> <code>s$</code> in upper case </td>
+</tr>
+<tr>
+	<td> <code>lower$(s$)</code> </td>
+	<td> <code>s$</code> in lower case </td>
+</tr>
+<tr>
+	<td> <code>ltrim$(s$)</code> </td>
+	<td> <code>s$</code> with leading white space removed </td>
+</tr>
+<tr>
+	<td> <code>rtrim$(s$)</code> </td>
+	<td> <code>s$</code> with trailing white space removed </td>
+</tr>
+<tr>
+	<td> <code>trim$(s$)</code> </td>
+	<td> both ends trimmed </td>
+</tr>
+<tr>
+	<td> <code>chomp$(s$)</code> </td>
+	<td> <code>s$</code> with trailing newlines removed </td>
+</tr>
+</tbody>
+</table>
+
+<p>White space here means anything <code>isspace()</code> accepts: space, tab, newline,
+carriage return, form feed and vertical tab.</p>
+
+<pre><code>print ltrim$(&quot;  x  &quot;)        rem &quot;x  &quot;
+print rtrim$(&quot;  x  &quot;)        rem &quot;  x&quot;
+print trim$(&quot;\t x \t&quot;)       rem x
+print chomp$(&quot;foo\n\n&quot;)      rem foo
+</code></pre>
+
+<p><strong>Compatibility.</strong> yabasic&#8217;s manual says <code>chomp$</code> removes a single trailing
+newline; its implementation removes every trailing newline, and that is what
+this interpreter does. The test <code>c050</code> pins the implementation. A <code>\r</code> or <code>\n</code>
+anywhere in the string ends the result there — <code>chomp$</code> truncates at the first
+line break, it does not only look at the end.</p>
+
+<h2 id="4.5buildingandreplacing">4.5 Building and replacing</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>string$(n, s$)</code> </td>
+	<td> <code>s$</code> repeated <code>n</code> times; <code>n</code> must not be negative </td>
+</tr>
+<tr>
+	<td> <code>replace$(s$, search$, with$)</code> </td>
+	<td> every occurrence of <code>search$</code> replaced </td>
+</tr>
+<tr>
+	<td> <code>str_replace$(s$, search$, with$)</code> </td>
+	<td> the same function under yab&#8217;s spelling </td>
+</tr>
+</tbody>
+</table>
+
+<pre><code>print string$(4, &quot;foo&quot;)              rem foofoofoofoo
+print replace$(&quot;foo&quot;, &quot;o&quot;, &quot;uu&quot;)     rem fuuuu
+print replace$(&quot;foo&quot;, &quot;&quot;, &quot;x&quot;)       rem foo, an empty search matches nothing
+print replace$(&quot;foo&quot;, &quot;o&quot;, &quot;&quot;)       rem f
+</code></pre>
+
+<p>Replacement goes left to right and never rescans what it has just inserted, so
+<code>replace$(&quot;fuuuu&quot;, &quot;uu&quot;, &quot;o&quot;)</code> gives <code>foo</code> and not something shorter.
+<code>str_replace$</code> exists because yab spells this function with the underscore; it
+is the same code path.</p>
+
+<h2 id="4.6searchingandmatching">4.6 Searching and matching</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>instr(s$, find$)</code> </td>
+	<td> position of the first occurrence, or 0 </td>
+</tr>
+<tr>
+	<td> <code>instr(s$, find$, start)</code> </td>
+	<td> the same, searching from <code>start</code> </td>
+</tr>
+<tr>
+	<td> <code>rinstr(s$, find$)</code> </td>
+	<td> position of the last occurrence, or 0 </td>
+</tr>
+<tr>
+	<td> <code>rinstr(s$, find$, start)</code> </td>
+	<td> the last occurrence at or before <code>start</code> </td>
+</tr>
+<tr>
+	<td> <code>glob(s$, pattern$)</code> </td>
+	<td> 1 when <code>s$</code> matches the pattern, else 0 </td>
+</tr>
+</tbody>
+</table>
+
+<p>Positions are 1-based and 0 means &#8220;not found&#8221;. An empty <code>find$</code> finds nothing,
+which is why it answers 0 rather than 1.</p>
+
+<pre><code>print instr(&quot;foobar&quot;, &quot;foo&quot;)       rem 1
+print instr(&quot;foobar&quot;, &quot;bar&quot;)       rem 4
+print instr(&quot;foobar&quot;, &quot;zzz&quot;)       rem 0
+print instr(&quot;foobar&quot;, &quot;o&quot;, 3)      rem 3
+print rinstr(&quot;foobar&quot;, &quot;o&quot;)        rem 3
+</code></pre>
+
+<p><code>glob</code> matches with <code>*</code> for any run of characters and <code>?</code> for one character;
+character classes in square brackets work as in the shell. The whole string
+must match:</p>
+
+<pre><code>print glob(&quot;foobar&quot;, &quot;*bar&quot;)       rem 1
+print glob(&quot;foo&quot;, &quot;*bar&quot;)          rem 0
+</code></pre>
+
+<p><code>glob</code> is a pattern match, not a file-name expansion: it never looks at the
+disk. To list files, use <code>system$</code> (§7.4).</p>
+
+<h2 id="4.7numbersandstrings">4.7 Numbers and strings</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>str$(n)</code> </td>
+	<td> the number as text </td>
+</tr>
+<tr>
+	<td> <code>str$(n, format$)</code> </td>
+	<td> formatted as <code>format$</code> </td>
+</tr>
+<tr>
+	<td> <code>str$(n, format$, separators$)</code> </td>
+	<td> the same, with the two separator characters named </td>
+</tr>
+<tr>
+	<td> <code>val(s$)</code> </td>
+	<td> the number at the start of <code>s$</code> </td>
+</tr>
+<tr>
+	<td> <code>hex$(n)</code> </td>
+	<td> the number in hexadecimal, lower case </td>
+</tr>
+<tr>
+	<td> <code>bin$(n)</code> </td>
+	<td> the number in binary </td>
+</tr>
+<tr>
+	<td> <code>dec(s$)</code>, <code>dec(s$, base)</code> </td>
+	<td> a hexadecimal (or base 2) number as decimal </td>
+</tr>
+</tbody>
+</table>
+
+<p><code>val</code> skips leading spaces and reads as much of a number as it can; text that
+does not begin with a number gives 0. <code>str$(n)</code> with no format uses <code>%g</code>, so a
+fraction keeps about six significant digits:</p>
+
+<pre><code>print str$(42)          rem 42
+print str$(1/3)         rem 0.333333
+print str$(1e10)        rem 1e+10
+print val(&quot;42&quot;)         rem 42
+print val(&quot;  7&quot;)        rem 7
+print hex$(255)         rem ff
+print bin$(5)           rem 101
+print dec(&quot;ff&quot;, 16)     rem 255
+print dec(&quot;10&quot;)         rem 16, one argument means base 16
+</code></pre>
+
+<p><code>hex$</code> and <code>bin$</code> produce lower case digits. <code>dec</code> accepts either case. Its
+second argument may only be 16 or 2; any other base is a runtime error.</p>
+
+<h3 id="formats">Formats</h3>
+
+<p>Two families of format are accepted, and <code>print … using</code> uses the same code as
+<code>str$(n, format$)</code>.</p>
+
+<p><strong>C-style formats</strong> start with <code>%</code> and take the usual flags, width, precision
+and conversion character:</p>
+
+<pre><code>print str$(1000 * pi, &quot;%g&quot;)          rem 3141.59
+print str$(1000 * pi, &quot;%2.5f&quot;)       rem 3141.59265
+print str$(1000 * pi, &quot;%12.5f&quot;)      rem &quot;  3141.59265&quot;
+print str$(1000 * pi, &quot;%012.5g&quot;)     rem 0000003141.6
+print str$(1000 * pi, &quot;%-12.5f&quot;)     rem &quot;3141.59265  &quot;
+</code></pre>
+
+<p><strong>Picture formats</strong> are a run of <code>#</code> characters with an optional decimal point
+and optional thousands separators. Each <code>#</code> is one digit position; the number
+is rounded to the decimals the picture has.</p>
+
+<pre><code>print str$(1000 * pi, &quot;#####.##&quot;)    rem &quot; 3141.59&quot;
+print str$(1000 * pi, &quot;##,###.##&quot;)   rem &quot; 3,141.59&quot;
+print str$(1000 * pi, &quot;#####&quot;)       rem &quot; 3142&quot;
+</code></pre>
+
+<p>A picture too small for the number is not an error and does not produce
+asterisks: the result is the picture itself.</p>
+
+<pre><code>print str$(1000 * pi, &quot;##.###&quot;)      rem ##.###
+print str$(-123123123123123, &quot;###########&quot;)  rem ###########
+</code></pre>
+
+<p><strong>Separators.</strong> A third argument changes the digit-group and decimal
+characters. The first character is the group separator, the second the decimal
+point:</p>
+
+<pre><code>print str$(1000 * pi, &quot;##,###.##&quot;, &quot;.,&quot;)    rem &quot; 3.141,59&quot;
+print str$(1000 * pi, &quot;##,###.##&quot;, &quot;_,&quot;)    rem &quot; 3_141,59&quot;
+</code></pre>
+
+<p>The same formats work in a <code>print</code> statement, which is where they are used
+most (§6.1):</p>
+
+<pre><code>print 3.14159 using &quot;##.##&quot;
+print 3.14159 using (&quot;##,###.##&quot;, &quot;.,&quot;)
+</code></pre>
+
+<h2 id="4.8splittingastring">4.8 Splitting a string</h2>
+
+<table>
+<colgroup>
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th> Function </th>
+	<th> Returns </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td> <code>split(s$, array$())</code> </td>
+	<td> the number of fields, splitting on white space </td>
+</tr>
+<tr>
+	<td> <code>split(s$, array$(), separators$)</code> </td>
+	<td> the same, splitting on any of those characters </td>
+</tr>
+<tr>
+	<td> <code>token(s$, array$())</code> </td>
+	<td> as <code>split</code>, but empty fields are dropped </td>
+</tr>
+<tr>
+	<td> <code>token(s$, array$(), separators$)</code> </td>
+	<td> the same with your separators </td>
+</tr>
+</tbody>
+</table>
+
+<p>Both resize the array to fit, filling it from position 1. <code>split</code> keeps empty
+fields, including a trailing one; <code>token</code> drops them:</p>
+
+<pre><code>dim f$(8)
+n = split(&quot;a:b::c:&quot;, f$(), &quot;:&quot;)
+print n                     rem 5
+print f$(3)                 rem empty
+print f$(5)                 rem empty
+</code></pre>
+
+<pre><code>dim t$(8)
+n = token(&quot;a::b:&quot;, t$(), &quot;:&quot;)
+print n                     rem 2
+print t$(1), t$(2)          rem a   b
+</code></pre>
+
+<p>The default separators are the white-space characters. Neither function
+strips quotes and neither understands escapes: a separator character inside a
+field is a separator.</p>
+
+<p><strong><code>token$</code> and <code>split$</code>.</strong> The grammar also accepts these two older forms, and
+they are not aliases: each takes a string <em>variable</em>, returns its first field,
+and removes that field and the separators after it from the variable, so a
+program can walk a line one field at a time:</p>
+
+<pre><code>line$ = &quot;a:b:c&quot;
+print token$(line$, &quot;:&quot;)     rem a
+print line$                  rem b:c
+</code></pre>
+
+<p><code>token$</code> skips empty fields and <code>split$</code> keeps them, as <code>token</code> and <code>split</code> do.
+Use them when you want the remainder left in the variable; otherwise <code>token</code>
+and <code>split</code> with an array are clearer.</p>
+
+<p><strong>Compatibility.</strong> yab 1.8.3 has <code>token()</code> and <code>split()</code>; the <code>$</code> forms are
+yabasic&#8217;s older spelling, kept so that an old program still runs.</p>
+
+<h2 id="4.9stringsandtherestofthelanguage">4.9 Strings and the rest of the language</h2>
+
+<ul>
+<li>A string variable is a name ending in <code>$</code>; a string array is a <code>$</code> name
+indexed with parentheses (§5.1).</li>
+<li><code>input</code> reads a line or a number into a variable (§6.3), and <code>str$</code> is the
+inverse of <code>input</code> for numbers.</li>
+<li><code>print</code> writes strings with or without a trailing newline (§6.1).</li>
+<li><code>left$</code>, <code>right$</code> and <code>mid$</code> are also keywords in the yab grammar with a
+different meaning when used as statements; the function forms above are the
+ones this chapter documents.</li>
+</ul>
+
+</body>
+</html>
+

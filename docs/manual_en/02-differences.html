@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+	<meta charset="utf-8"/>
+</head>
+<body>
+
+<h1 id="2.differencesfromyabasicandyab">2. Differences from yabasic and yab</h1>
+
+<p>RenkuBASIC keeps both languages as close as it can, and then stops where
+keeping them would mean shipping a second platform backend or a command that
+never worked in the first place. This chapter is the list of those stopping
+points, in the form a reader needs: what changes, why, and what to write
+instead.</p>
+
+<p>Every difference here is also recorded in engineering terms in
+<a href="../phase2.md">../phase2.md</a> (&#8220;Known gaps&#8221;). The two lists are kept in step:
+when a gap closes, this chapter changes in the same commit, and a claim that is
+only in one of them is a bug in the documentation.</p>
+
+<p>There are three kinds of entry:</p>
+
+<ul>
+<li><strong>Removed</strong> — the feature is gone and the reason is a platform or a decision,
+not an unfinished port.</li>
+<li><strong>Gap</strong> — the other dialect has it, this one does not; it may arrive later.</li>
+<li><strong>Kept</strong> — yab&#8217;s behaviour is surprising, but it is what yab does, so a program
+that relied on it still works.</li>
+</ul>
+
+<h2 id="1.comingfromyabasic2.92.1">1. Coming from yabasic 2.92.1</h2>
+
+<h3 id="1.1removed">1.1 Removed</h3>
+
+<p><code>bind</code>** and standalone programs.** The statement, the <code>\--bind</code>/<code>\-bind</code>
+options, the bound-program loader and <code>whereami.c</code> are gone. A program is a text
+file that you run with <code>renkubasic program.yab</code>. Calling <code>bind</code> now fails with
+an explanation instead of writing a file, and <code>\--bind</code> fails before reading the
+program.</p>
+
+<p><strong>The X11 window.</strong> <code>\--display</code> is rejected with an explanation, and the window
+is a native Haiku window. The X11 colour and font names that yabasic&#8217;s <code>\--fg</code>, <code>\--bg</code> and <code>\--font</code> used are not parsed: <code>\--font</code> takes the TrueType
+specification described in chapter 1, and the colour options are accepted with
+no effect.</p>
+
+<p><strong>Windows.</strong> The GDI window, the Windows console layer, winspool printing and the <code>.exe</code>/drive-letter rules are not compiled. They were deleted rather than
+stubbed, so there is no second backend to keep in step with upstream.</p>
+
+<p><strong>No per-user configuration.</strong> Settings come from the command line and from the
+program; there is no dot-file to edit.</p>
+
+<h3 id="1.2changed">1.2 Changed</h3>
+
+<p><strong>Fonts are TrueType.</strong> A font is <code>Family</code>, <code>Family, Style</code>, <code>Family, Size</code> or <code>Family, Style, Size</code>; there are no bitmap fonts on Haiku. <code>draw set</code> with a font
+specification also records it as yabasic&#8217;s font, which is what <code>peek$(&quot;font&quot;)</code>
+and the text-metric functions report.</p>
+
+<p><strong>Printing does not use <code>lpr</code>.</strong> <code>open printer &quot;page.ps&quot;</code> writes a complete
+PostScript document (a DSC file with a prolog, one page per <code>clear window</code>, and
+a trailer). <code>open printer</code> with no filename spools the same pages through the
+Haiku print server, where the job dialog appears at <code>close printer</code>. The two
+forms are not identical: the file is PostScript with a Helvetica font, the
+spooled job is replayed through the Interface Kit with <code>be_plain_font</code>. Haiku
+ships no <code>lpr</code>, and shelling out to one is not something this port does.</p>
+
+<p><strong>The graphic window is a Haiku window.</strong> <code>open window width, height</code> opens it;
+there is no separate window size for the printer, and the window&#8217;s drawing is
+kept in an offscreen bitmap, which is why <code>getbit$</code> and <code>screenshot</code> can read it
+and why redrawing after an expose needs no replay of the primitives.</p>
+
+<p><code>text</code>** with three strings is yab&#8217;s widget form.** yabasic has a <code>text</code> form
+that takes coordinates and three strings; in the merged grammar yab&#8217;s reading
+wins, because it is the one a yab program can contain. The graphic-window form (<code>text x, y, &quot;string&quot;</code>) is unaffected.</p>
+
+<h3 id="1.3keptbutonlyincontext">1.3 Kept, but only in context</h3>
+
+<p><code>set</code>, <code>get</code>, <code>count</code>, <code>add</code>, <code>remove</code>, <code>image</code>, <code>sort</code>, <code>select</code>, <code>expand</code>, <code>collapse</code> and <code>column</code> are keywords only directly after the command word that
+uses them (<code>window</code>, <code>draw</code>, <code>bitmap</code>, <code>listbox</code>, …). Everywhere else they are
+ordinary names, so a yabasic program that counts with a variable called <code>count</code>
+still runs unchanged. This is why the scanner has a separate keyword state
+rather than reserving the words outright.</p>
+
+<h3 id="1.4unchanged">1.4 Unchanged</h3>
+
+<p>Everything else in yabasic 2.92.1 is the upstream interpreter: control flow,
+arrays, <code>data</code>/<code>read</code>, subroutines, <code>local</code>/<code>static</code>/<code>numparams</code>, strings with
+their <code>using</code> formats, <code>import</code> with namespaces, <code>compile</code>/<code>execute</code>/<code>eval</code>,
+file I/O, <code>peek</code>/<code>poke</code>, <code>system</code>/<code>system$</code>, the FFI when enabled, the escape
+sequences, and the option set other than the exceptions in chapter 1.</p>
+
+<h2 id="2.comingfromyab1.8.3">2. Coming from yab 1.8.3</h2>
+
+<p>yab is a yabasic fork of 2005 with GUI commands added. Its language is a subset
+of the one here, so the interesting differences are all in the GUI layer and in
+a handful of commands yab never finished.</p>
+
+<h3 id="2.1removed">2.1 Removed</h3>
+
+<p><code>draw svg</code><strong>.</strong> yab draws an SVG file with libsvg and <code>BSVGView</code>, and only when
+it is compiled with <code>LIBBSVG</code> — its own release leaves that off, so yab 1.8.3
+ships without the command too. This version does not take on the dependency. <code>draw svg</code> is a syntax error, not a silent no-op. A vector format, if a later
+version gets one, should be Haiku&#8217;s own HVIF rather than SVG; <code>draw image</code> and <code>bitmap</code> cover the raster case today.</p>
+
+<p><code>canvas drag</code><strong>.</strong> yab&#8217;s grammar rule is commented out, <code>tDRAG</code> is not declared
+anywhere, and <code>BitmapDrag()</code> has an empty body, so no yab program can contain
+the statement. The compatible behaviour is a syntax error, which is what this
+interpreter gives.</p>
+
+<p><strong>The five-argument <code>alert</code> function.</strong> yab has both an <code>alert</code> statement and an <code>alert text$, button1$, button2$, button3$, icon$</code> <em>function</em> that returns the
+number of the button pressed. The interpreter&#8217;s function dispatcher takes at
+most four arguments, so only the statement exists here: <code>alert text$, button$,
+icon$</code>. Use a small window with buttons when you need three choices and an
+answer. Alternatively, you can make a system call to the <code>/boot/system//bin/alert</code>
+utility</p>
+
+<h3 id="2.2gaps">2.2 Gaps</h3>
+
+<p>These may be filled in later rounds. Each is listed with what to do meanwhile.</p>
+
+<table>
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
+
+<thead>
+<tr>
+	<th>Area     </th>
+	<th>yab has                </th>
+	<th>Here                             </th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+	<td>File functions  </td>
+	<td><code>bfilecopy</code>, <code>bfiledelete</code>, <code>bfiledirexists</code>, <code>bfilelink</code>, <code>bdirsize</code></td>
+	<td>only <code>bfilesize()</code>; shell out with <code>system</code> or use BASIC file I/O             </td>
+</tr>
+<tr>
+	<td>Message mechanics </td>
+	<td><code>msend</code>, <code>nummessage</code>            </td>
+	<td>not implemented; <code>message$</code> is the event queue (chapter 11)               </td>
+</tr>
+<tr>
+	<td>Threads and setup </td>
+	<td><code>thread</code>, <code>setup</code>, <code>resize</code>, <code>save</code>         </td>
+	<td>not implemented                          </td>
+</tr>
+<tr>
+	<td>Widget translation </td>
+	<td>every window and widget label goes through the loaded catalog (<code>_L()</code>)</td>
+	<td><code>localize</code> and <code>translate$()</code> work, but labels keep the text the program wrote, because RenkuBASIC ships no catalog </td>
+</tr>
+<tr>
+	<td><code>window get</code>/<code>window set</code></td>
+	<td>many properties              </td>
+	<td>the properties the tests use are listed in §2.4; an unknown property is a runtime error naming it, not a silent no-op</td>
+</tr>
+<tr>
+	<td><code>option set</code>   </td>
+	<td>many properties              </td>
+	<td><code>label</code>/<code>text</code>, <code>enabled</code>, <code>value</code>, <code>tooltip</code>; <code>option colour</code> knows <code>bgcolor</code>, <code>highcolor</code>, <code>lowcolor</code>    </td>
+</tr>
+<tr>
+	<td><code>popupmenu</code>   </td>
+	<td>shortcuts and icons             </td>
+	<td>returns the chosen label; no shortcuts, no icons                  </td>
+</tr>
+<tr>
+	<td>Column box   </td>
+	<td>horizontal scrolling            </td>
+	<td>vertically scrolling only; a column wider than the box is clipped             </td>
+</tr>
+<tr>
+	<td><code>textedit</code>   </td>
+	<td>scrollbars               </td>
+	<td>wraps text, no scrollbars yet                      </td>
+</tr>
+<tr>
+	<td><code>texturl</code>   </td>
+	<td>a link                </td>
+	<td>the URL is a tool tip; there is no URL handler                  </td>
+</tr>
+<tr>
+	<td><code>spincontrol</code>  </td>
+	<td>yab&#8217;s own spinner             </td>
+	<td>a text field with <code>\+</code>/<code>\-</code> buttons; Haiku has no spinner               </td>
+</tr>
+<tr>
+	<td>Split view   </td>
+	<td>a draggable bar              </td>
+	<td>two panes; only <code>splitview set</code> moves the bar                  </td>
+</tr>
+<tr>
+	<td>Scrollbar   </td>
+	<td>scrolls a view&#8217;s contents           </td>
+	<td>attaches a bar to the window over the view&#8217;s edge                 </td>
+</tr>
+<tr>
+	<td>Sound    </td>
+	<td>yab&#8217;s own sound device            </td>
+	<td>one sound at a time, no mixing, no seeking, no length query               </td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="2.3keptalthoughitlookswrong">2.3 Kept, although it looks wrong</h3>
+
+<p>These are yab behaviours, not port bugs. A program ported from yab depends on
+them.</p>
+
+<p><strong>A window&#8217;s close box is ignored.</strong> Every window in this interpreter, yab or
+yabasic, ignores a click on its close box; a program closes its windows with <code>window close &quot;id&quot;</code> or <code>close window</code>. The reason is the same as yab&#8217;s: the
+window cannot be destroyed from its own thread without leaving the interpreter
+holding freed objects. A cooperative shutdown is future work, and until then a
+window with a close box that does nothing is the expected behaviour.</p>
+
+<p><code>shortcut</code>** is Command plus a key.** <code>key$</code> is one character, optionally
+preceded by <code>s</code>, <code>c</code>, <code>o</code> in any order, with the last character always the key.
+Haiku turns the registration into a Command+key shortcut, so Control and Option
+combinations never fire — they arrive as control characters or unmapped keys
+and never reach the lookup. This is yab&#8217;s own limitation, which its
+documentation states. The shortcut&#8217;s message reaches <code>message$</code> with no widget
+name in front of it, unlike every other event.</p>
+
+<p><code>mouse message$</code>** and <code>keyboard message$</code> are state, not events.** They read the
+pointer and the key that is down while the view holds the keyboard, rather than
+taking items off the event queue. A RenkuBASIC view is an offscreen bitmap, so
+the point is mapped onto the named view whose rectangle contains it: the
+topmost of two overlapping views wins, and the keyboard belongs to the view
+that was last clicked, not to a child control that took the focus itself.</p>
+
+<p><code>ismousein</code>** follows the view, not the controls in it.** A Haiku control takes
+the pointer messages that land on it, so hovering a button inside a view leaves
+that view&#8217;s flag unchanged. yab&#8217;s views have the same shape.</p>
+
+<p><strong>Dropped files need a drop zone.</strong> A file dropped on a window only reaches <code>message$</code> for a view that <code>view dropzone</code> named. The drop arrives at the
+window&#8217;s display view, which looks up the view under the drop point.</p>
+
+<p><code>treebox sort</code>** keeps each item under its parent.** It is the full-list sort
+with level skipping, as in yab.</p>
+
+<p><strong>A <code>dropbox</code> selection is 1-based.</strong> yab&#8217;s <code>DropBoxGetNum</code> is 0-based while
+every other list is 1-based; here the drop box follows the other lists, so <code>select n</code> and the getters agree. A program that added one to the drop box answer
+must stop doing so.</p>
+
+<p><code>default_timezone</code>** answers an index.** yab declared it as a number and never
+returned one, so there was no behaviour to match. It returns the default zone&#8217;s
+position in <code>timezones_available$</code>, counting from 0, or -1 when the roster
+cannot name a default.</p>
+
+<p><code>arrayerase</code>** prints nothing.** yab prints <code>array 'x()' is Deleted</code>; that is
+debug output, and a statement should not change a program&#8217;s output.</p>
+
+<p><code>draw polygon2</code>** takes no outer parentheses.** The grammar yab never ran has
+them; yab&#8217;s own example does not. This interpreter follows the example, like
+every other <code>draw</code> statement.</p>
+
+<p><code>draw image</code><strong>&#8217;s scaling form needs <code>to</code>.</strong> <code>draw image x1, y1 to x2, y2, file$,
+view$</code> is accepted; the comma spelling is not, because in this grammar the
+four-argument reading wins that shift (and loses the same one in yab).</p>
+
+<h3 id="2.4thepropertiesthatexist">2.4 The properties that exist</h3>
+
+<p><code>window get</code> knows <code>exists</code>, <code>width</code>, <code>height</code>, <code>position-x</code>, <code>position-y</code>, <code>frame-width</code>, <code>frame-height</code>, <code>minimum-width</code>, <code>minimum-height</code>, <code>maximum-width</code>
+, <code>maximum-height</code>, <code>minimized-to-deskbar</code> and <code>workspace</code>.</p>
+
+<p><code>window set</code> knows <code>title</code>, <code>flags</code> (<code>not-h-resizable</code>, <code>not-v-resizable</code>, <code>not-zoomable</code>, <code>not-closable</code>, <code>not-movable</code>, and their positive forms), <code>look</code>, <code>feel</code>, <code>workspace</code>; the action-only form (<code>maximize</code>, <code>minimize</code>, <code>activate</code>, <code>deactivate</code>, <code>disable-updates</code>, <code>enable-updates</code>); and the pair form (<code>resizeto</code>
+, <code>moveto</code>, <code>minimumto</code>, <code>maximumto</code>).</p>
+
+<p>Anything else is a runtime error that names the property. Chapter 9 lists the
+arguments of each.</p>
+
+<h3 id="2.5extensionsbeyondyab">2.5 Extensions beyond yab</h3>
+
+<p>Three things exist here that yab has no form for. They are additions, not
+changes, so a yab program is unaffected.</p>
+
+<ul>
+<li><code>textcontrol get &quot;id&quot;</code> / <code>textedit get &quot;id&quot;</code> (and the <code>get$</code> spelling) read a
+widget back. yab can only write these controls, which makes them useless for
+input.</li>
+<li><code>peek$(&quot;renkuversion&quot;)</code> and <code>peek$(&quot;os&quot;)</code>&#8217;s Haiku/RenkuOS answers (chapter 1).</li>
+<li><code>\--yab-os-names</code>, for programs that must keep comparing <code>peek$(&quot;os&quot;)</code> with <code>&quot;Haiku&quot;</code>.</li>
+</ul>
+
+<h2 id="3.migrationchecklist">3. Migration checklist</h2>
+
+<p>Work down the list; each step names the difference it repairs.</p>
+
+<ol>
+<li><code>bind</code> — delete the <code>bind</code> statement and any <code>\--bind</code> in a build script.
+Ship the <code>.yab</code> file and start it with <code>renkubasic program.yab</code>.</li>
+<li><strong>OS detection</strong> — replace <code>peek$(&quot;os&quot;) = &quot;Haiku&quot;</code> with <code>peek$(&quot;yabos&quot;) =
+&quot;Haiku&quot;</code>, or start the program with <code>\--yab-os-names</code> and leave the
+comparison alone. <code>peek$(&quot;os&quot;)</code> now answers <code>&quot;haiku&quot;</code>/<code>&quot;renkuos&quot;</code>.</li>
+<li><strong>X11</strong> — delete <code>\--display</code>, and any X11 colour or font name passed to <code>\--fg</code>, <code>\--bg</code> or <code>\--font</code>. Use the TrueType specification for fonts; set
+colours from inside the program.</li>
+<li><strong>Printing</strong> — replace a call to <code>lpr</code> (usually through <code>system</code>) with <code>open
+printer &quot;file.ps&quot;</code> and hand the file to a PostScript interpreter, or with <code>open printer</code> and choose a printer in the dialog at <code>close printer</code>.</li>
+<li><code>draw svg</code> — convert the artwork to a raster format and use <code>draw image</code>, or
+load it with <code>bitmap get</code> and blit it with <code>draw bitmap</code>.</li>
+<li><code>canvas drag</code> — delete it; it never ran in yab either.</li>
+<li><strong>Three-button <code>alert</code></strong> — replace the function with the <code>alert</code> statement
+and, where the answer matters, a small window with three buttons. Or shell
+out to <code>/bin/alert</code></li>
+<li><code>filepanel</code> — add the fourth argument (the suggested file name; pass <code>&quot;&quot;</code>
+when loading). yab 1.8 itself requires it, so a program written since 2021
+already has it.</li>
+<li><strong>Property names</strong> — check every <code>window get</code>/<code>window set</code> and <code>option set</code>
+against §2.4 and §2.2; an unknown name is an error, which is how you find
+them.</li>
+<li><strong>Drop box numbering</strong> — if the program added 1 to a drop box selection,
+remove the adjustment.</li>
+<li><strong>Window closing</strong> — if the program relied on the close box, it did not work
+in yab either; add <code>window close &quot;id&quot;</code> or a Done button.</li>
+<li><strong>Widget labels</strong> — if the program depends on <code>localize</code> translating the
+text on its buttons and menus, it will not: only <code>translate$()</code> and <code>menu
+translate$()</code> look in a catalog here.</li>
+</ol>
+
+<h2 id="4.notdocumentedhereonpurpose">4. Not documented here on purpose</h2>
+
+<ul>
+<li>The Windows and Unix chapters of yabasic&#8217;s manual: drive letters, <code>.exe</code>, <code>lpr</code>
+, X11 display and colour names. The options are gone, and chapter 1 documents
+what replaced them.</li>
+<li><code>bind</code> and standalone programs, beyond the note that they are removed.</li>
+<li><code>draw svg</code> as a feature. It is named here only so a yab program that uses it
+finds the reason.</li>
+</ul>
+
+</body>
+</html>
+

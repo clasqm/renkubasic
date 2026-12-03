@@ -1,5 +1,0 @@
----Error in malloc_overflow.yab, line 7:
----Error: array too large
-   dim x(1073741824)
-                   ^
----Error: Program stopped due to an error
