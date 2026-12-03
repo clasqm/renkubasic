@@ -6,7 +6,7 @@ It is based on Marc-Oliver Ihm's [yabasic](http://2484.de/yabasic/) dialect and 
 
 ## Documentation
 
-* [The manual](docs/manual/README.md) — how to run RenkuBASIC, what differs from
+* [The manual](docs/manual_en/README.md) — how to run RenkuBASIC, what differs from
   yabasic and yab, and the command reference, chapter by chapter.
 * [BUILDING.md](BUILDING.md) — the plan, the decision log and the phase
   checklist.
