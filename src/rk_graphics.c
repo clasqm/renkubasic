@@ -79,14 +79,46 @@ static int fore_rgb[3] = {0, 0, 0};
    supplies the grey because only it can ask app_server for the panel colour; a
    program that wants white calls `backcolor 255, 255, 255` as before. */
 static int back_rgb[3] = {255, 255, 255};
-static int back_default_set = FALSE;
+static int default_colours_set = FALSE;
 
-static void set_default_background(void) {
-  if (back_default_set) {
+/* -fg/-bg take three numbers between 0 and 255, the same form as the string
+   argument of `colour` and `backcolor`. The X11 colour names they took in
+   yabasic went out with the X11 backend. */
+static int parse_colour_option(const char *option, const char *value,
+                               int *rgb) {
+  int r, g, b;
+
+  if (!value || sscanf(value, "%d,%d,%d", &r, &g, &b) != 3 || r < 0 ||
+      r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
+    sprintf(estring,
+            "command line option %s must be three numbers between 0 and 255 "
+            "(not '%s')",
+            option, value ? value : "");
+    error(sERROR, estring);
+    return FALSE;
+  }
+  rgb[0] = r;
+  rgb[1] = g;
+  rgb[2] = b;
+  return TRUE;
+}
+
+/* The first window's ink and paper: black on the backend's default background
+   (Haiku's panel grey, supplied by rk_gui.cpp because only it can ask
+   app_server for it), overridden by -fg/-bg when the program was started with
+   them. Applied once, so a program's own `colour` and `backcolor` still win. */
+static void set_default_colours(void) {
+  if (default_colours_set) {
     return;
   }
-  back_default_set = TRUE;
+  default_colours_set = TRUE;
   rk_gui_default_background(&back_rgb[0], &back_rgb[1], &back_rgb[2]);
+  if (background) {
+    parse_colour_option("-bg/--background", background, back_rgb);
+  }
+  if (foreground) {
+    parse_colour_option("-fg/--foreground", foreground, fore_rgb);
+  }
 }
 static int bitcount = 0;
 
@@ -203,7 +235,7 @@ void openwin(struct command *cmd) {
     error(sERROR, "winwidth less than 1 pixel");
     return;
   }
-  set_default_background();
+  set_default_colours();
   winwidth = width;
   winheight = height;
   determine_display_size();

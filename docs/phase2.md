@@ -241,15 +241,17 @@ like `rk_gui_save_png()`.
   `BIconUtils::GetVectorIcon()` renders an HVIF icon into a `BBitmap` with no
   added dependency, and the icon calls already go that way. Until a later
   version takes that on, `draw svg` is a syntax error and not a silent no-op.
-* **Three inherited command-line options are accepted and then ignored.**
-  `--geometry`, `-fg`/`--foreground` and `-bg`/`--background` are parsed into
-  `geometry`, `foreground` and `background`, and nothing in this port reads
-  those variables: the window opens where app_server puts it, and its colours
-  come from `colour`/`backcolor` and the initial black-on-white pair. In
-  yabasic they positioned and coloured the X11 window, which no longer exists.
-  They are kept rather than rejected because a wrapper script may pass them;
-  `docs/manual/01-running.md` says they have no effect, and giving them a
-  meaning is a later round.
+* **`--geometry` is accepted and then ignored.** `--geometry` is parsed into
+  `geometry`, and nothing in this port reads that variable: the window opens
+  where app_server puts it, and a yab window is positioned with `window set`
+  from the program. In yabasic it positioned the X11 window, which no longer
+  exists. It is kept rather than rejected because a wrapper script may pass it,
+  and `docs/manual/01-running.md` says it has no effect. `-fg`/`--foreground`
+  and `-bg`/`--background` shared this bullet until phase 3b gave them their
+  yabasic meaning back: they set the graphic window's first ink and paper, in
+  the numeric form `colour` and `backcolor` take, because the X11 colour names
+  went with the X11 backend. See `docs/phase3.md`, "`-fg` and `-bg` for the
+  graphic window".
 * **Localization stops at the translation functions.** `localize`,
   `localize mime$` and `localize stop` work, and `translate$()` and
   `menu translate$()` read the catalog they load, but yab also puts every

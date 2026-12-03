@@ -599,7 +599,7 @@ program can close it.
 **What this changed in the documentation.** Chapter 8's opening and colour
 sections now state the black-on-grey default, that `close window` is the only
 close, and that an unclosed window survives to the RETURN prompt; chapter 1's
-account of the three inherited options uses the same default.
+account of the default colour uses the same default.
 
 **Not checked.** Nothing was built or run here, and this example cannot be
 observed without app_server. On Haiku the result to compare against yab is a
@@ -607,3 +607,45 @@ grey window with black text and a black line, which stays up for as long as the
 `while (true): wend` loop runs. The GUI tests that use the graphic window set
 their own colours where the background matters, so the new default should not
 change an assertion; `g0130` sets white explicitly before it draws.
+
+### `-fg` and `-bg` for the graphic window
+
+With the window's default now Haiku's panel grey rather than yabasic's white,
+the two colour options that had never been read can get their meaning back.
+`-fg` and `-bg` were parsed into `foreground` and `background` in `main.c` and
+read by nothing; `back_rgb` and `fore_rgb` in `rk_graphics.c` were the only
+colours the graphic window knew. `set_default_colours()` (formerly
+`set_default_background()`) now takes the backend's default paper, then applies
+`-bg` and `-fg` over it, once, before the first window opens.
+
+**The form is the numeric one.** yabasic's X11 build looked the value up with
+`XLookupColor()`, so `-bg white` was a colour name; its GDI build already wanted
+`"255,255,255"`. There is no X11 backend here and the named colours went from
+`colour` in round 7 of phase 3 (the gap list says so), so the options take the
+same three numbers between 0 and 255 as the string form of `colour` and
+`backcolor`, and anything else is an error before the window exists. The message
+is shaped like yabasic's own (`command line option -foreground must be three
+numbers between 0 and 255`, `graphic.c:823`).
+
+**Applied once, like the default.** The pair is recorded when the first window
+opens, so `colour` and `backcolor` in the program still win, and a `close
+window` … `open window` pair keeps what the program chose rather than snapping
+back to the command line — the same rule the grey default already followed.
+
+**Scope.** The graphic window only. A yab view keeps its own panel grey until
+`draw set` changes it; yab has no command-line colour option, so there is
+nothing to match there.
+
+**What this changed in the documentation.** Chapter 1's option table lists both
+as working and its "three options that do nothing" section is now about
+`--geometry` alone plus the two colour options' form and a worked command line;
+chapter 8 mentions the command-line pair beside the default colours; chapter 2's
+X11 paragraph and migration step no longer say the options are ignored; the man
+page says what they set. `docs/phase2.md`'s gap list keeps only `--geometry` in
+the accepted-and-ignored bullet.
+
+**Not checked.** Nothing was built or run here. The grammar is untouched, so
+the six shift/reduce conflicts stand. On Haiku the check is the graphic-window
+example above started as `renkubasic -bg "255,255,255" -fg "0,0,80" file.yab`:
+a white window with navy text and line, while `-bg white` reports the range
+error and opens no window.

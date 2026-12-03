@@ -69,11 +69,18 @@ End of options; every later word is a program argument.
 .BI "\-\-geometry " x+y
 Accepted and ignored: the window opens where app_server puts it.
 .TP
-.BI "\-fg, \-\-foreground " colour
-Accepted and ignored; set the colour from the program instead.
+.BI "\-fg, \-\-foreground " "r,g,b"
+Ink colour of the graphic window's first drawing, as three numbers between 0
+and 255 in quotes (the numeric form of
+.BR colour );
+black if it is not given.  A
+.B colour
+statement in the program overrides it.
 .TP
-.BI "\-bg, \-\-background " colour
-Accepted and ignored.
+.BI "\-bg, \-\-background " "r,g,b"
+Background colour of the graphic window, in the same form (the numeric form of
+.BR backcolor );
+Haiku's panel grey if it is not given.  X11 colour names are not accepted.
 .TP
 .B \-bind ", " \-\-bind
 Removed.  Fails with an explanation; a program is a text file you run.

@@ -78,8 +78,8 @@ Everything below is what the binary accepts, not what an older manual says.
 | `--librarypath PATH` | where to look for imported libraries | works |
 | `--` | end of options; every later word is a program argument | works |
 | `--geometry x+y` | position the graphic window | accepted, no effect |
-| `-fg`, `--foreground COL` | foreground colour of the graphic window | accepted, no effect |
-| `-bg`, `--background COL` | background colour of the graphic window | accepted, no effect |
+| `-fg`, `--foreground "r,g,b"` | ink colour for the graphic window, see below | works |
+| `-bg`, `--background "r,g,b"` | background colour of the graphic window, see below | works |
 | `-bind`, `--bind` | create a standalone program | removed: fails with an explanation |
 | `--display` | X11 display | removed: fails with an explanation |
 
@@ -91,17 +91,32 @@ Everything below is what the binary accepts, not what an older manual says.
 previous family and still applies the size. This is the same specification
 that `draw set` takes; see chapter 8.
 
-### The three options that do nothing
+### Positioning, and the two colour options
 
-`--geometry`, `-fg`/`--foreground` and `-bg`/`--background` are inherited from
-yabasic, where they positioned and coloured the X11 window. This build parses
-them and then never reads them: the window opens where `app_server` puts it, and
-its colours are black ink on Haiku's panel grey until the program changes them
-with `colour` and `backcolor` (graphic window) or `draw set` (yab views).
+`--geometry` is inherited from yabasic, where it positioned the X11 window. This
+build parses it and then never reads it: the window opens where `app_server`
+puts it. It is accepted rather than rejected because a wrapper script may pass
+it. Position a yab window with `window set` from inside the program (chapter 9).
 
-They are accepted rather than rejected because a wrapper script may pass them.
-Do not rely on them: position a yab window with `window set` from inside the
-program (chapter 9), and set the colours the same way.
+`-fg` and `-bg` keep their yabasic meaning: they give the graphic window's ink
+and paper. Both take three numbers between 0 and 255, the same form as the
+string argument of `colour` and `backcolor` (chapter 8). Quote the value, or the
+shell reads the commas as separators:
+
+```
+renkubasic -bg "255,255,255" -fg "0,0,255" program.yab
+```
+
+The pair is used when the first window opens, and the first window is black on
+Haiku's panel grey when neither option is given. A program that sets its own
+colours with `colour` and `backcolor` wins, and a second `open window` keeps
+what the program chose. A value that is not three numbers in range is an error,
+reported before the window opens. The X11 colour *names* yabasic also took
+(`-bg white`) are not: they came from X11 and went with it (chapter 8).
+
+These options colour the graphic window only. A yab view keeps its panel grey
+until the program sets `draw set "highcolor"` or `draw set "bgcolor"`
+(chapter 9).
 
 ## The two window traditions
 

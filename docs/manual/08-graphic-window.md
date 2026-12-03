@@ -61,6 +61,13 @@ A new window starts with black ink on Haiku's panel grey, the same starting
 pair as a yab view, rather than the black on white yabasic used. The default
 font is the system's plain font.
 
+The starting pair can also come from the command line: `-fg` and `-bg` take the
+same `"r,g,b"` string, quoted (chapter 1). They are read when the first window
+opens; a `colour` or `backcolor` in the program overrides them from then on, and
+a second `open window` keeps the program's colours. The X11 colour names these
+options took in yabasic are not accepted for the same reason the names above are
+not.
+
 **Compatibility.** yabasic's manual describes X11 colour names for these
 commands; that spelling came from X11 and is gone with the X11 backend. Only
 the numeric and `"r,g,b"` forms work here. The named colours of the *terminal*

@@ -31,8 +31,8 @@ program.
 **The X11 window.** `--display` is rejected with an explanation, and the window
 is a native Haiku window. The X11 colour and font names that yabasic's `--fg`,
 `--bg` and `--font` used are not parsed: `--font` takes the TrueType
-specification described in chapter 1, and the colour options are accepted with
-no effect.
+specification described in chapter 1, and `--fg`/`--bg` take the numeric
+`"r,g,b"` form of `colour` and `backcolor` instead.
 
 **Windows.** The GDI window, the Windows console layer, winspool printing and
 the `.exe`/drive-letter rules are not compiled. They were deleted rather than
@@ -226,9 +226,10 @@ Work down the list; each step names the difference it repairs.
 2. **OS detection** — replace `peek$("os") = "Haiku"` with
    `peek$("yabos") = "Haiku"`, or start the program with `--yab-os-names` and
    leave the comparison alone. `peek$("os")` now answers `"haiku"`/`"renkuos"`.
-3. **X11** — delete `--display`, and any X11 colour or font name passed to
-   `--fg`, `--bg` or `--font`. Use the TrueType specification for fonts; set
-   colours from inside the program.
+3. **X11** — delete `--display` and any X11 font name passed to `--font`; use
+   the TrueType specification instead. An X11 colour name in `--fg` or `--bg`
+   becomes an `"r,g,b"` string (`-bg "245,245,245"`), or a `colour`/`backcolor`
+   statement inside the program.
 4. **Printing** — replace a call to `lpr` (usually through `system`) with
    `open printer "file.ps"` and hand the file to a PostScript interpreter, or
    with `open printer` and choose a printer in the dialog at `close printer`.
