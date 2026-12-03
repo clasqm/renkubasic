@@ -29,13 +29,22 @@
     currcmd = currcmd->next;                                                   \
     break;                                                                     \
   } /* reduces type-work */
-#define COPYRIGHT                                                              \
-  "Copyright 1995-2026 by Marc Ihm, according to the MIT License"
 /* NOTE: Including whatever timestamp into the banner would break the
  * reproducible build */
 #define BANNER                                                                 \
-  "\nThis is RenkuBASIC " RENKU_VERSION " (yabasic language level " VERSION "),\nconfigured for " ARCHITECTURE       \
-  " at " BUILD_TIME "\n\n   " COPYRIGHT "\n\n"
+  "This is RenkuBASIC " RENKU_VERSION " (yabasic language level " VERSION ")\n" \
+  "\n" \
+  "yabasic is \xc2\xa91995-2026 by Marc-Oliver Ihm\n" \
+  "yab is \xc2\xa92006-2026 by Jan Bungeroth, Jim Saxton,\n" \
+  "     and Besly Software Solutions\n" \
+  "RenkuBASIC is \xc2\xa92026-present by Michel Clasquin\n" \
+  "\n" \
+  "Enter your program and type RETURN twice when done.\n" \
+  "Your program will execute immediately and cannot be saved;\n" \
+  "create your program with an external editor, to avoid this.\n" \
+  "\n" \
+  "Type 'man renkubasic', use the bundled documentation or \n" \
+  "visit https://sites.google.com/view/renkubasic for resources.\n"
 #define BANNER_VERSION "RenkuBASIC " RENKU_VERSION " (yabasic language level " VERSION ", " RENKU_EDITION ")"
 #define YABFORHELP "(type 'renkubasic --help' for help)"
 #define YABMAGIC "__RenkuBASIC_MaGiC_CoOkIe__"
@@ -308,17 +317,6 @@ int main(int argc, char **argv) {
 
     if (interactive) {
       printf("%s", BANNER);
-      printf("Enter your program and type RETURN twice when done.\n\n");
-      printf("Your program will execute immediately and cannot be saved;\n");
-      printf("create your program with an external editor, to avoid this.\n");
-#ifdef UNIX
-      printf("Type 'man yabasic' or see the file yabasic.htm for more "
-             "information,\n");
-#else
-      printf("See the documentation within the start-menu for more "
-             "information,\n");
-#endif
-      printf("or go to www.yabasic.de for online resources.\n\n");
     }
 
     set_program_state(spCOMPILING);
