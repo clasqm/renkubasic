@@ -649,3 +649,12 @@ the six shift/reduce conflicts stand. On Haiku the check is the graphic-window
 example above started as `renkubasic -bg "255,255,255" -fg "0,0,80" file.yab`:
 a white window with navy text and line, while `-bg white` reports the range
 error and opens no window.
+
+### The startup banner
+
+The interactive prompt's banner now reads exactly as the user requested:
+the version line, the three copyright lines (yabasic, yab, RenkuBASIC), the
+"Enter your program …" instructions, and the resources line. The old
+`COPYRIGHT` macro and the separate interactive `printf` calls were replaced by
+a single `BANNER` string; `\xc2\xa9` keeps the copyright sign as UTF-8 in the
+source. `--version` is unchanged.
